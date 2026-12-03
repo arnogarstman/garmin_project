@@ -60,8 +60,9 @@ def complete_mfa(api: Garmin, code: str) -> None:
 PASSWORD_LOGIN_DISABLED = (
     "No working Garmin session (the saved tokens are missing, expired or were refused), and password "
     "login is disabled (GARMIN_PASSWORD_LOGIN=false). "
-    "Renew the session on your own machine with `uv run garmin-tokens login`, then update the "
-    "GARMIN_TOKENS secret with `uv run garmin-tokens export | gh secret set GARMIN_TOKENS`."
+    "Renew the session on your own machine with `uv run garmin-tokens login` (with MOTHERDUCK_TOKEN "
+    "set it saves the session to the database the scheduled refresh reads; else paste "
+    "`uv run garmin-tokens export` into the GARMIN_TOKENS secret)."
 )
 
 
