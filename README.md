@@ -332,17 +332,24 @@ Repository secrets (Settings > Secrets and variables > Actions):
 
 | Secret | What it is |
 |---|---|
-| `GARMIN_TOKENS` | The Garmin session: `uv run garmin-tokens login`, then `uv run garmin-tokens export \| gh secret set GARMIN_TOKENS` (or paste the export). |
 | `MOTHERDUCK_TOKEN` | A MotherDuck access token. |
-| `SECRETS_TOKEN` | A [fine-grained personal access token](https://github.com/settings/personal-access-tokens) for this repository only, with *Secrets: Read and write*, so the workflow can save a new refresh token when Garmin issues one. A run that only renewed the short-lived access token leaves the secret alone. A 403 *Resource not accessible by personal access token* in the save step means the token lacks that permission or this repository. |
+| `GARMIN_TOKENS` | Optional: a Garmin session (`uv run garmin-tokens export`), for when the database has none. |
 | `ANTHROPIC_API_KEY` | Optional: switches on the workout reviews. |
+
+The Garmin session lives in MotherDuck, in `ops.garmin_session` (never a password, and the page
+never reads it). Garmin rotates the refresh token about once a day; every run starts from the saved
+session (`uv run garmin-tokens pull`) and saves the rotated one back (`uv run garmin-tokens push`),
+so the session stays valid as long as the refresh runs. A `GARMIN_TOKENS` secret that was replaced
+since the last run wins over the saved session, without asking Garmin which one works.
 
 Do not add `GARMIN_EMAIL` or `GARMIN_PASSWORD` as secrets: without them no workflow can even try a
 password login. Optional repository variables: `DATABASE` (default `md:garmin`) and
 `REFRESH_RUNNER` (default `ubuntu-latest`).
 
-When a run fails with "No working Garmin session", renew it with the two `garmin-tokens` commands.
-Expect that about once a year, or after a password change.
+When a run fails with "No working Garmin session" (after a password change, or when no run reached
+Garmin for weeks), renew it on your own machine with `uv run garmin-tokens login`: with a
+`MOTHERDUCK_TOKEN` in `.env` it saves the new session straight to the database, and the next run
+uses it. Without one, paste `uv run garmin-tokens export` into the `GARMIN_TOKENS` secret.
 
 ### If Garmin pushes back
 
