@@ -93,6 +93,12 @@ jobs:
           PARTITION: ${{ inputs.partition }}
         run: uv run pipeline ${PARTITION:+--partition "$PARTITION"}
 
+      # The workouts sent from the page's plan (ops.workout_exports), on every run: a run with
+      # nothing queued asks Garmin nothing.
+      - name: Send planned workouts to Garmin
+        if: ${{ !cancelled() }}
+        run: uv run garmin-workouts push
+
       # Also after a failed run: Garmin may have rotated the session before the failure. Saved only
       # when the refresh token changed; the next run starts from it.
       - name: Save the Garmin session

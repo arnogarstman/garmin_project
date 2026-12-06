@@ -223,6 +223,12 @@ week, and an open knee injury reshapes the plan in stages. Below it the race goa
 projection, Claude's read on your potential, and notes on illness, injury and travel. The page keeps
 each day's planned session (`settings/planlog`) so the weekly report can compare plan with done.
 
+Under the plan, **Send to my Garmin** puts the shown week's runs on your watch as structured
+workouts (warm-up, repeats with jogs, cool-down, with pace targets). The page queues them in
+MotherDuck (`ops.workout_exports`, through the connector's `query_rw`); the next scheduled refresh
+uploads them to Garmin Connect and schedules them on their day, and the watch picks them up on its
+next sync. Sending a day again replaces its workout; swims, rows and gym days stay off the watch.
+
 **Progress.** The five core metrics, one chart each with its target as a dashed line and one
 sentence on what it means: weekly running volume, the race prediction with its projection to race
 day, recovery (HRV and resting heart rate), cadence (aim: 5% above your own, within 170 to 180 steps
@@ -271,7 +277,7 @@ uv run snapshot          # the dashboard page with the data embedded: data/snaps
 uv run snapshot --live --out data/snapshot.html
 ```
 
-Publish that file as a claude.ai artifact with the capabilities `mcp` (MotherDuck, tool `query`),
+Publish that file as a claude.ai artifact with the capabilities `mcp` (MotherDuck, tools `query` and `query_rw`, the latter to queue runs for the watch),
 `db` (rule: `settings` read by viewers, written by editors), `user` and `sample`. The page keeps
 its state under `settings/`: the race goal (`race`), Claude's read on your potential (`potential`),
 the weight goal (`weight`), the last meal plan (`mealplan`), the planned session per day
