@@ -153,6 +153,7 @@ function renderPage(D) {
   }
 
   renderProgress(D, { x0, x1, G, R, targetS, projection, sig });
+  renderInsights(D, { x1, sig });
   renderReviews(D.reviews);
   renderMeals(D);
   renderEnergy(D);

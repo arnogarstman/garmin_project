@@ -78,6 +78,18 @@ function buildPlan({ G, R, st, sig }) {
 }
 
 // The sessions of one week: [day index 0 = Monday, session] with km and the workout.
+// A run's structured steps, for the watch (garmin.js): steady runs, warm-up and cool-down by
+// distance, repeats of a fast part and a jog, each fast or steady part with a pace range in min/km
+// ([slower, faster]). The description (`detail`) says the same in words.
+const STEP = {
+  run: (km, pace) => ({ type: 'run', km, pace }),
+  warm: km => ({ type: 'warmup', km }),
+  cool: km => ({ type: 'cooldown', km }),
+  fast: (part, pace) => ({ type: 'interval', ...part, pace: Array.isArray(pace) ? pace : [pace + 5 / 60, pace - 5 / 60] }),
+  jog: sec => ({ type: 'recovery', sec }),
+  repeat: (n, ...steps) => ({ repeat: n, steps }),
+};
+
 function weekSessions(plan, w, G) {
   const { paces, runsPerWeek, dist, lv } = plan;
   const p = v => pace(v), range = ([a, b]) => `${pace(a)}–${pace(b)}`;
@@ -85,51 +97,66 @@ function weekSessions(plan, w, G) {
   const set = (day, s) => out.set(day, s);
   if (w.phase === 'race') {
     const rd = (new Date(t(G.date)).getDay() + 6) % 7;
-    if (rd >= 3) set(1, { kind: 'race-pace', title: 'Sharpener', km: 7, detail: `2 km easy, 3 × 1 km at ${p(paces.race)} /km with 2 min jog, 2 km easy` });
-    if (rd >= 2) set(Math.max(0, rd - 2), { kind: 'easy', title: 'Easy + strides', km: 5, detail: `5 km at ${range(paces.easy)} /km, then 4 × 20 s strides` });
-    if (rd >= 1) set(rd - 1, { kind: 'shakeout', title: 'Shakeout', km: 3, detail: `15–20 min very easy, legs loose` });
-    set(rd, { kind: 'race', title: G.name, km: plan.race.km, detail: `Race at ${p(paces.race)} /km; first kilometre no faster than that` });
+    if (rd >= 3) set(1, { kind: 'race-pace', title: 'Sharpener', km: 7, detail: `2 km easy, 3 × 1 km at ${p(paces.race)} /km with 2 min jog, 2 km easy`, steps: [STEP.warm(2), STEP.repeat(3, STEP.fast({ km: 1 }, paces.race), STEP.jog(120)), STEP.cool(2)] });
+    if (rd >= 2) set(Math.max(0, rd - 2), { kind: 'easy', title: 'Easy + strides', km: 5, detail: `5 km at ${range(paces.easy)} /km, then 4 × 20 s strides`, steps: [STEP.run(5, paces.easy), STEP.repeat(4, STEP.fast({ sec: 20 }, paces.interval), STEP.jog(60))] });
+    if (rd >= 1) set(rd - 1, { kind: 'shakeout', title: 'Shakeout', km: 3, detail: `15–20 min very easy, legs loose`, steps: [STEP.run(3, paces.easy)] });
+    set(rd, { kind: 'race', title: G.name, km: plan.race.km, detail: `Race at ${p(paces.race)} /km; first kilometre no faster than that`, steps: [STEP.run(plan.race.km, [paces.race + 5 / 60, paces.race - 5 / 60])] });
     return out;
   }
   const q = Math.min(12, Math.max(7, w.km * 0.18));
   const quality = [], easyDays = [];
   // Ambitious adds a rep every three weeks, up to three more than it starts with.
   const nReps = lv.reps + (lv === LEVELS.ambitious ? Math.min(3, Math.floor(w.i / 3)) : 0);
-  const tempos = lv === LEVELS.ambitious ? ['3 × 10 min', '2 × 15 min', '25 min continuous', '30 min continuous'] : ['3 × 8 min', '2 × 12 min', '20 min continuous'];
-  const tempo = tempos[Math.min(tempos.length - 1, Math.floor(w.i / 3))];
-  const threshold = { kind: 'threshold', title: 'Threshold', km: q, detail: `2 km easy, ${tempo} at ${range(paces.threshold)} /km with 2 min jog, 2 km easy` };
-  const strides = { kind: 'strides', title: 'Easy + strides', km: Math.min(q, 8), detail: `${Math.round(Math.min(q, 8) - 1)} km at ${range(paces.easy)} /km, then 6 × 20 s strides with full recovery` };
+  // Threshold blocks as [repeats, minutes], growing every three weeks.
+  const tempos = lv === LEVELS.ambitious ? [[3, 10], [2, 15], [1, 25], [1, 30]] : [[3, 8], [2, 12], [1, 20]];
+  const tempoText = ([n, min]) => n > 1 ? `${n} × ${min} min` : `${min} min continuous`;
+  const thresholdOf = ([n, min]) => ({
+    kind: 'threshold', title: 'Threshold', km: q, detail: `2 km easy, ${tempoText([n, min])} at ${range(paces.threshold)} /km${n > 1 ? ' with 2 min jog' : ''}, 2 km easy`,
+    steps: [STEP.warm(2), STEP.repeat(n, STEP.fast({ sec: min * 60 }, paces.threshold), ...(n > 1 ? [STEP.jog(120)] : [])), STEP.cool(2)],
+  });
+  const threshold = thresholdOf(tempos[Math.min(tempos.length - 1, Math.floor(w.i / 3))]);
+  const strideKm = Math.min(q, 8);
+  const strides = { kind: 'strides', title: 'Easy + strides', km: strideKm, detail: `${Math.round(strideKm - 1)} km at ${range(paces.easy)} /km, then 6 × 20 s strides with full recovery`, steps: [STEP.run(strideKm - 1, paces.easy), STEP.repeat(6, STEP.fast({ sec: 20 }, paces.interval), STEP.jog(60))] };
   if (w.phase === 'base' || w.down) {
     // Ambitious: a short threshold session from week 1 (none in a lighter week), strides as the second.
-    if (lv.baseQuality && !w.down) quality.push({ ...threshold, detail: `2 km easy, ${tempos[0]} at ${range(paces.threshold)} /km with 2 min jog, 2 km easy` });
+    if (lv.baseQuality && !w.down) quality.push(thresholdOf(tempos[0]));
     quality.push(strides);
   } else if (w.phase === 'build') {
-    const reps = dist === '5k' ? `${nReps + 1} × 800 m at ${p(paces.interval)} /km, 2 min jog` : `${nReps} × 1 km at ${p(paces.interval)} /km, 2 min jog`;
-    const intervals = { kind: 'intervals', title: 'Intervals', km: q, detail: `2 km easy, ${reps}, 2 km easy` };
+    const [n, km] = dist === '5k' ? [nReps + 1, 0.8] : [nReps, 1];
+    const intervals = {
+      kind: 'intervals', title: 'Intervals', km: q, detail: `2 km easy, ${n} × ${km < 1 ? '800 m' : '1 km'} at ${p(paces.interval)} /km, 2 min jog, 2 km easy`,
+      steps: [STEP.warm(2), STEP.repeat(n, STEP.fast({ km }, paces.interval), STEP.jog(120)), STEP.cool(2)],
+    };
     if (lv.buildQuality === 1) quality.push(w.i % 2 ? threshold : intervals);
     else {
       quality.push(intervals);
       if (runsPerWeek >= 4 || lv === LEVELS.ambitious) quality.push(threshold);
     }
   } else if (w.phase === 'peak') {
-    const block = dist === '5k' ? `8 × 600 m at ${p(paces.race)} /km` : dist === '10k' ? `4 × 2 km at ${p(paces.race)} /km` : dist === 'half' ? `3 × 3 km at ${p(paces.race)} /km` : `2 × 5 km at ${range(paces.threshold)} /km`;
-    quality.push({ kind: 'race-pace', title: 'Race-pace session', km: q, detail: `2 km easy, ${block} with 3 min jog, 2 km easy` });
-    if ((runsPerWeek >= 4 && lv.buildQuality > 1) || lv === LEVELS.ambitious) quality.push({ ...threshold, detail: `2 km easy, ${lv === LEVELS.ambitious ? '25–30' : '20–25'} min at ${range(paces.threshold)} /km, 2 km easy` });
+    const [n, km, bp] = { '5k': [8, 0.6, paces.race], '10k': [4, 2, paces.race], half: [3, 3, paces.race] }[dist] || [2, 5, paces.threshold];
+    const block = `${n} × ${km < 1 ? `${km * 1000} m` : `${km} km`} at ${Array.isArray(bp) ? range(bp) : p(bp)} /km`;
+    quality.push({ kind: 'race-pace', title: 'Race-pace session', km: q, detail: `2 km easy, ${block} with 3 min jog, 2 km easy`, steps: [STEP.warm(2), STEP.repeat(n, STEP.fast({ km }, bp), STEP.jog(180)), STEP.cool(2)] });
+    if ((runsPerWeek >= 4 && lv.buildQuality > 1) || lv === LEVELS.ambitious) quality.push(thresholdOf([1, lv === LEVELS.ambitious ? 25 : 20]));
   } else if (w.phase === 'taper') {
-    quality.push({ kind: 'race-pace', title: 'Race-pace reminder', km: Math.min(q, 8), detail: `2 km easy, 4 × 1 km at ${p(paces.race)} /km with 90 s jog, 2 km easy` });
+    quality.push({ kind: 'race-pace', title: 'Race-pace reminder', km: Math.min(q, 8), detail: `2 km easy, 4 × 1 km at ${p(paces.race)} /km with 90 s jog, 2 km easy`, steps: [STEP.warm(2), STEP.repeat(4, STEP.fast({ km: 1 }, paces.race), STEP.jog(90)), STEP.cool(2)] });
   }
   // Day layout: Tuesday and Thursday for quality, Sunday long, easy days in between, Monday rest.
   const slots = runsPerWeek === 3 ? [1, 3, 6] : runsPerWeek === 4 ? [1, 2, 3, 6] : runsPerWeek === 5 ? [1, 2, 3, 5, 6] : [1, 2, 3, 4, 5, 6];
   // The race-pace finish: in the peak weeks always, and with Ambitious every other build week.
   const finish = w.phase === 'peak' || (lv.raceFinish && w.phase === 'build' && !w.down && w.i % 2 === 0);
-  const long = { kind: 'long', title: 'Long run', km: w.long, detail: dist === 'marathon' && w.phase === 'peak' ? `${Math.round(w.long)} km, the last ${Math.round(w.long / 3)} at ${p(paces.race)} /km` : `${Math.round(w.long)} km at ${range(paces.long)} /km${finish ? `, last ${lv === LEVELS.ambitious ? 4 : 3} km at race pace (${p(paces.race)} /km)` : ''}` };
+  const fastEnd = dist === 'marathon' && w.phase === 'peak' ? Math.round(w.long / 3) : finish ? (lv === LEVELS.ambitious ? 4 : 3) : 0;
+  const long = {
+    kind: 'long', title: 'Long run', km: w.long,
+    detail: dist === 'marathon' && w.phase === 'peak' ? `${Math.round(w.long)} km, the last ${fastEnd} at ${p(paces.race)} /km` : `${Math.round(w.long)} km at ${range(paces.long)} /km${finish ? `, last ${fastEnd} km at race pace (${p(paces.race)} /km)` : ''}`,
+    steps: [STEP.run(Math.round(w.long) - fastEnd, paces.long), ...(fastEnd ? [STEP.fast({ km: fastEnd }, paces.race)] : [])],
+  };
   set(6, long);
   const qDays = [1, 3].filter(d => slots.includes(d));
   quality.forEach((s, k) => qDays[k] !== undefined && set(qDays[k], s));
   for (const d of slots) if (!out.has(d)) easyDays.push(d);
   const used = [...out.values()].reduce((s, x) => s + x.km, 0);
   const each = easyDays.length ? Math.max(4, (w.km - used) / easyDays.length) : 0;
-  for (const d of easyDays) set(d, { kind: 'easy', title: 'Easy run', km: each, detail: `${Math.round(each)} km at ${range(paces.easy)} /km, conversational` });
+  for (const d of easyDays) set(d, { kind: 'easy', title: 'Easy run', km: each, detail: `${Math.round(each)} km at ${range(paces.easy)} /km, conversational`, steps: [STEP.run(Math.round(each), paces.easy)] });
   return out;
 }
 
@@ -221,7 +248,7 @@ function plannedOn(plan, ctx, date) {
   const { G, sig } = ctx, day = t(date), today = iso(new Date(sig.x1));
   const wk = plan.weeks.find(x => { const k = Math.round((day - x.start) / DAY); return k >= 0 && k < 7; });
   const s = rehabSession(wk ? weeklyRow(weekSessions(plan, wk, G), Math.round((day - wk.start) / DAY), wk) : null, date, plan);
-  if (s && date === today && sig.recovery === 'crit' && !['easy', 'long', 'race', 'shakeout'].includes(s.kind)) return { ...s, kind: 'easy', title: 'Easy run (swapped)', detail: `Recovery is low today: ${Math.round(s.km)} km easy instead of ${s.title.toLowerCase()}; do the session later in the week if you feel fresh` };
+  if (s && date === today && sig.recovery === 'crit' && !['easy', 'long', 'race', 'shakeout'].includes(s.kind)) return { ...s, kind: 'easy', title: 'Easy run (swapped)', steps: [STEP.run(Math.round(s.km), plan.paces.easy)], detail: `Recovery is low today: ${Math.round(s.km)} km easy instead of ${s.title.toLowerCase()}; do the session later in the week if you feel fresh` };
   return s ? { ...s, km: s.kind === 'race' ? plan.race.km : s.km } : null;
 }
 
@@ -274,12 +301,13 @@ function renderPlan(ctx) {
   const levelLine = `<p class="cap"><b>${plan.lv.label} level:</b> ${plan.lv.note}. Change it with your race goal above.${levelHint}</p>`;
   const gc = (lastD?.coach || []).find(c => c.plan_name);
   const coachHead = gc ? `<p class="cap">Garmin Coach: ${esc(gc.plan_name)}${gc.plan_end_date ? `, to ${fmtDate(String(gc.plan_end_date))} ${String(gc.plan_end_date).slice(0, 4)}` : ''}. Garmin only shares the current week of it.</p>` : '';
-  $('plan').innerHTML = `<p>${head}</p>${levelLine}${potentialPlanLine(ctx)}${coachHead}${kneeLine(dates)}${gymLine(dates)}${swimLine(dates)}<div class="pstrip" role="group" aria-label="Weeks">${strip}</div>` +
+  $('plan').innerHTML = `<p>${head}</p>${levelLine}${potentialPlanLine(ctx)}${coachHead}${garminLine(plan, ctx, dates)}${kneeLine(dates)}${gymLine(dates)}${swimLine(dates)}<div class="pstrip" role="group" aria-label="Weeks">${strip}</div>` +
     `<div class="pweek"><div class="phead"><h3>Week ${w.i + 1} · ${w.phase === 'race' ? 'Race week' : w.down ? 'Lighter week' : w.phase[0].toUpperCase() + w.phase.slice(1)}</h3><span class="tot">${Math.round(total)} km${longKm ? ` · long run ${Math.round(longKm)} km` : ''}</span></div>` +
     `<p class="note">${w.down ? 'A lighter week: every fourth week drops about 25% so the three before it can sink in. ' : ''}${w.phase === 'base' && plan.lv.baseQuality ? 'Base, at the Ambitious level: easy volume, strides, and one threshold session a week from the start.' : PHASE_NOTE[w.phase]}</p>${rows}</div>`;
   for (const b of $('plan').querySelectorAll('.pw')) b.onclick = () => { planWeek = +b.dataset.w; renderPlan(ctx); };
   bindGym($('plan'), dates);
   bindSwim($('plan'), dates);
+  bindGarmin(plan, ctx, dates);
   const recalc = $('plan-recalc');
   if (recalc) recalc.onclick = recalcFromPotential;
   renderPotential(lastD, ctx);

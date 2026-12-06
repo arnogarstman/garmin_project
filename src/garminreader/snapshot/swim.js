@@ -61,13 +61,13 @@ function rehabSession(s, date, plan) {
   if (!s || !knee || s.kind === 'race') return s;
   const stage = KNEE_STAGES[kneeStage(knee.week)], range = ([a, b]) => `${pace(a)}–${pace(b)}`;
   const easyRun = (km, title) => ({
-    kind: 'easy', title, km, knee: true,
+    kind: 'easy', title, km, knee: true, steps: [STEP.run(Math.round(km), plan.paces.easy)],
     detail: `${Math.round(km)} km at ${range(plan.paces.easy)} /km on flat, soft ground; a cadence 5–10% higher than usual, short steps. Walk a minute whenever the knee speaks up.`,
   });
   // Hard sessions move off the road (in Return one becomes strides): swim intervals while the knee
   // calms down, then row intervals, which train the legs harder but bend the knee under load.
   if (HARD_KINDS.includes(s.kind)) {
-    if (stage === KNEE_STAGES.return && s.kind === 'threshold') return { ...easyRun(Math.min(s.km, 8), 'Easy + strides (knee)'), detail: `${Math.round(Math.min(s.km, 8) - 1)} km easy on the flat, then 4 × 20 s relaxed strides; skip them if the knee aches.` };
+    if (stage === KNEE_STAGES.return && s.kind === 'threshold') return { ...easyRun(Math.min(s.km, 8), 'Easy + strides (knee)'), detail: `${Math.round(Math.min(s.km, 8) - 1)} km easy on the flat, then 4 × 20 s relaxed strides; skip them if the knee aches.`, steps: [STEP.run(Math.round(Math.min(s.km, 8) - 1), plan.paces.easy), STEP.repeat(4, STEP.fast({ sec: 20 }, plan.paces.threshold), STEP.jog(60))] };
     if (stage === KNEE_STAGES.calm) return { kind: 'swim', title: 'Swim intervals (knee)', km: 0, swim: 'intervals', knee: true, detail: SWIM_KINDS.intervals.detail };
     return { kind: 'swim', title: 'Row intervals (knee)', km: 0, swim: 'row-intervals', knee: true, detail: `${SWIM_KINDS['row-intervals'].detail} ${ROW_KNEE}` };
   }

@@ -14,9 +14,10 @@ APP_MARKER = "/*APP*/"
 # the others; review.js the workout reviews; plan.js the training plan with Garmin Coach beside it;
 # potential.js Claude's read on what is within reach; adherence.js the plan log and plan against
 # done; events.js the illness, injury and travel notes; gym.js and swim.js the gym days, swims, rows
-# and the knee rehab in the plan; meals.js and energy.js the Nutrition tab; charts.js the chart
-# helpers; progress.js the Progress tab; weekly.js Claude's weekly report; goal.js the race form;
-# tabs.js the tabs; live.js boots the page (live through a connector, or embedded data).
+# and the knee rehab in the plan; garmin.js sends the plan's runs to the watch; meals.js and
+# energy.js the Nutrition tab; charts.js the chart helpers; progress.js the Progress tab; weekly.js
+# Claude's weekly report; goal.js the race form; tabs.js the tabs; live.js boots the page (live
+# through a connector, or embedded data).
 SCRIPTS = (
     "page.js",
     "review.js",
@@ -26,10 +27,12 @@ SCRIPTS = (
     "events.js",
     "gym.js",
     "swim.js",
+    "garmin.js",
     "meals.js",
     "energy.js",
     "charts.js",
     "progress.js",
+    "insights.js",
     "weekly.js",
     "goal.js",
     "tabs.js",

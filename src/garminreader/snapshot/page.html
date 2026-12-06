@@ -1,4 +1,4 @@
-<title>Garminreader</title>
+<title>Running Coach</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: narrow column; status strip, then a 2-col chart grid, then pipeline and data health. */
@@ -271,6 +271,13 @@ code{font:.82rem var(--mono);color:var(--ink);background:var(--panel);padding:1p
 .health i{width:7px;height:7px;border-radius:50%;background:var(--good);display:block}
 footer{font-size:.8rem;color:var(--muted)}
 .cal{display:grid;gap:28px;--k:12.2px}
+.rgrid{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr)) auto;gap:4px 6px;align-items:center;max-width:640px}
+.rgrid .dow{font:500 .66rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:center}
+.rwk,.rkm{font:.75rem var(--mono);color:var(--ink2);white-space:nowrap}.rkm{text-align:right;min-width:2.2em}
+.rcell{height:34px;display:grid;place-items:center;border-radius:6px;background:var(--panel);outline:none}
+.rcell.now{box-shadow:inset 0 0 0 1.5px var(--ink2)}.rcell.future{background:none;border:1px dashed var(--grid)}
+.rcell i{display:block;border-radius:50%;background:var(--c1)}
+.rcell:focus-visible{outline:2px solid var(--c1)}
 .calkeys{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;font-size:.8rem;color:var(--ink2)}
 .calkeys span{display:inline-flex;align-items:center;gap:6px}
 .bub{display:block;width:calc(var(--k) * var(--r));max-width:100%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c1) 85%,transparent);flex:none}
@@ -308,12 +315,12 @@ footer{font-size:.8rem;color:var(--muted)}
 </style>
 <div class="wrap">
 <header>
-  <h1>Garminreader</h1>
+  <h1>Running Coach</h1>
   <span class="badge"><i></i>Live Garmin data · <span id="builtlbl">built</span> <span id="built"></span></span>
   <p class="livestate" id="livestate" role="status" hidden></p><button class="livebtn" id="livebtn" type="button" hidden>Run the query</button>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today">Today</button><button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" data-tab="plan">Plan</button><button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" data-tab="progress">Progress</button><button type="button" role="tab" id="tab-nutrition" aria-controls="panel-nutrition" data-tab="nutrition">Nutrition</button></nav>
+<nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today">Today</button><button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" data-tab="plan">Plan</button><button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" data-tab="progress">Progress</button><button type="button" role="tab" id="tab-insights" aria-controls="panel-insights" data-tab="insights">Insights</button><button type="button" role="tab" id="tab-nutrition" aria-controls="panel-nutrition" data-tab="nutrition">Nutrition</button></nav>
 
 <div class="panel" role="tabpanel" id="panel-today" aria-labelledby="tab-today">
 <section>
@@ -386,6 +393,42 @@ footer{font-size:.8rem;color:var(--muted)}
       <div class="cap" id="cap-weight"></div>
     </div>
   </div>
+</section>
+</div>
+
+<div class="panel" role="tabpanel" id="panel-insights" aria-labelledby="tab-insights">
+<section>
+  <div class="sechead"><h2>Insights</h2><span class="eyebrow">What your data says about how you train</span></div>
+  <div class="grid2">
+    <div class="chart">
+      <h3>Training load ratio</h3>
+      <div class="legend"><span><b style="background:var(--c5)"></b>Last 7 days against the last 28</span><span><b style="background:color-mix(in srgb,var(--good) 30%,transparent)"></b>Safe band 0.8 to 1.3</span><span><b style="background:color-mix(in srgb,var(--crit) 30%,transparent)"></b>Injury risk above 1.5</span></div>
+      <div id="ch-ratio"></div>
+      <div class="cap" id="cap-ratio"></div>
+    </div>
+    <div class="chart">
+      <h3>Intensity per week</h3>
+      <div class="legend"><span><b style="background:var(--c2)"></b>Easy (zone 1-2)</span><span><b style="background:var(--c3)"></b>Moderate (zone 3)</span><span><b style="background:var(--c6)"></b>Hard (zone 4-5)</span></div>
+      <div id="ch-intensity"></div>
+      <div class="cap" id="cap-intensity"></div>
+    </div>
+    <div class="chart">
+      <h3>Aerobic efficiency</h3>
+      <div id="ch-efficiency"></div>
+      <div class="cap" id="cap-efficiency"></div>
+    </div>
+    <div class="chart">
+      <h3>Sleep and readiness</h3>
+      <span class="eyebrow">Average readiness the next morning</span>
+      <div id="ch-sleep"></div>
+      <div class="cap" id="cap-sleep"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>Last 12 weeks</h2><span class="eyebrow">Each dot is a run · size is distance</span></div>
+  <div id="rungrid"></div>
 </section>
 </div>
 
