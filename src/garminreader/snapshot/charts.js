@@ -86,7 +86,7 @@ function lineChart(id, pts, { fmt, label, color = 'c1', W = 360, H = 190, events
 }
 
 // Tooltips on every panel that draws charts.
-for (const id of ['panel-today', 'panel-plan', 'panel-progress', 'panel-nutrition']) bindTips($(id));
+for (const id of ['panel-today', 'panel-plan', 'panel-progress', 'panel-insights', 'panel-nutrition']) bindTips($(id));
 // Redraw when the window crosses the phone width, so the wide charts switch drawing width.
 {
   let narrow = innerWidth < 700;

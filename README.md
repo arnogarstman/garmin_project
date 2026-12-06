@@ -207,7 +207,7 @@ erDiagram
 
 ## The dashboard
 
-One self-contained page in four tabs, built around five core metrics. It holds no data itself:
+One self-contained page in five tabs, built around five core metrics. It holds no data itself:
 opened on claude.ai, it queries the marts through the viewer's MotherDuck connector, refreshes every
 15 minutes while open, and keeps the goals you enter in the artifact's own database.
 
@@ -233,6 +233,12 @@ next sync. Sending a day again replaces its workout; swims, rows and gym days st
 sentence on what it means: weekly running volume, the race prediction with its projection to race
 day, recovery (HRV and resting heart rate), cadence (aim: 5% above your own, within 170 to 180 steps
 a minute, the form figure that matters most for the knee) and weight against your goal.
+
+**Insights.** The patterns behind the numbers, each with one sentence on what to do about it: the
+training load ratio (last 7 days against the last 28) against the 0.8 to 1.3 safe band, running
+minutes per week by heart rate zone against the 80% easy norm, aerobic efficiency (metres per
+heartbeat on your easier runs), how much a good night lifts the next morning's readiness, and the
+last 12 weeks of runs as a grid, one dot per run sized by distance.
 
 **Nutrition.** A weight goal and a day-by-day meal plan. The page sets each day's energy and macro
 targets from Garmin's measured burn, the weight trend, today's workout, the planned runs and your

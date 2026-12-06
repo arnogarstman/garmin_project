@@ -32,6 +32,7 @@ SCRIPTS = (
     "energy.js",
     "charts.js",
     "progress.js",
+    "insights.js",
     "weekly.js",
     "goal.js",
     "tabs.js",
