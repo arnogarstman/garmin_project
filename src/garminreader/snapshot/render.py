@@ -10,18 +10,13 @@ DATA_MARKER = "/*SNAPSHOT*/null"
 LIVE_MARKER = "/*LIVE*/null"
 APP_MARKER = "/*APP*/"
 
-# The page scripts, in load order: page.js renders, review.js adds the workout reviews, plan.js the
-# training plan with Garmin Coach's workouts beside it and its levels, potential.js Claude's read on
-# what is within reach (rendered by plan.js), adherence.js the plan log and plan against done,
-# events.js the illness, injury and travel notes marked on the charts, gym.js the gym days entered in
-# the plan, swim.js the swims and the runner's knee rehab that reshapes the plan, meals.js the weight
-# goal and meal plan (after plan.js, gym.js and swim.js: it uses the planned sessions, gym days and
-# swims), energy.js the energy balance that can correct the meal plan's burn, history.js the History
-# tab (after meals.js, whose helpers it uses), sleep.js the Sleep tab (after history.js, whose charts
-# and tooltips it uses), fitness.js the Fitness tab (after sleep.js, whose statistics it uses),
-# timing.js its time-of-day analysis (after fitness.js, whose scatter it uses), form.js the Form tab
-# (after history.js, whose charts it uses), weekly.js Claude's weekly report, goal.js the race form,
-# tabs.js the tabs, live.js boots the page (live through a connector, or embedded data).
+# The page scripts, in load order (they share one scope): page.js renders the Today tab and calls
+# the others; review.js the workout reviews; plan.js the training plan with Garmin Coach beside it;
+# potential.js Claude's read on what is within reach; adherence.js the plan log and plan against
+# done; events.js the illness, injury and travel notes; gym.js and swim.js the gym days, swims, rows
+# and the knee rehab in the plan; meals.js and energy.js the Nutrition tab; charts.js the chart
+# helpers; progress.js the Progress tab; weekly.js Claude's weekly report; goal.js the race form;
+# tabs.js the tabs; live.js boots the page (live through a connector, or embedded data).
 SCRIPTS = (
     "page.js",
     "review.js",
@@ -33,11 +28,8 @@ SCRIPTS = (
     "swim.js",
     "meals.js",
     "energy.js",
-    "history.js",
-    "sleep.js",
-    "fitness.js",
-    "timing.js",
-    "form.js",
+    "charts.js",
+    "progress.js",
     "weekly.js",
     "goal.js",
     "tabs.js",

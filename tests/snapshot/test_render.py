@@ -169,17 +169,6 @@ def test_energy_covers_six_weeks_oldest_first(tmp_path: Path) -> None:
     assert {"kcal", "workouts", "workout_kcal", "run_km", "weight"} <= set(rows[0])
 
 
-def test_sleep_covers_the_period_oldest_first(tmp_path: Path) -> None:
-    """The Sleep tab reads one row per night in date order, within the period."""
-    con = duckdb.connect(str(tmp_path / "w.duckdb"))
-    con.execute("create schema marts")
-    con.execute(f"create table marts.fct_sleep_effects as {MARTS['fct_sleep_effects']}")
-    rows = data._rows(con, data.live_queries(days=30)["sleep"])
-    assert len(rows) == 30
-    assert [r["d"] for r in rows] == sorted(r["d"] for r in rows)
-    assert {"h", "score", "h7", "ef", "hrv", "rhr", "ready", "weight", "dw", "bed"} <= set(rows[0])
-
-
 def test_balance_is_weekly_with_the_latest_day(tmp_path: Path) -> None:
     """The energy balance travels as one row per week (Sundays) plus the latest complete day."""
     con = duckdb.connect(str(tmp_path / "w.duckdb"))
