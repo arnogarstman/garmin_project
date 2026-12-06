@@ -6,9 +6,10 @@ run-name: ${{ github.event.schedule == '*/30 4-20 * * *' && 'Workout check' || g
 # asks Garmin for the newest activity and runs the refresh only when the warehouse lacks it, so a
 # workout is in the warehouse, reviewed, within about 45 minutes of the watch syncing. Once today's
 # workout is in, the checks stop asking Garmin until the next day.
-# Garmin is only reached with the saved session (GARMIN_TOKENS), never with a password login,
-# and a session Garmin refreshes during the run is written back to the secret for the next run.
-# See "Scheduled refresh" in the README for the secrets and the yearly token renewal.
+# Garmin is only reached with a saved session, never with a password login. The session lives in
+# MotherDuck (ops.garmin_session): each run starts from it and saves the one Garmin rotated during
+# the run back, so it stays valid on its own. GARMIN_TOKENS is the fallback for a database without
+# a working one. See "Scheduled refresh" in the README.
 
 on:
   schedule:
@@ -49,20 +50,15 @@ jobs:
       GARMIN_TOKEN_DIR: .garmin_tokens
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
       # Fail in seconds on a missing secret. Without MOTHERDUCK_TOKEN, DuckDB would otherwise
       # wait for an interactive MotherDuck login.
       - name: Check the secrets
-        env:
-          GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
-          SECRETS_TOKEN: ${{ secrets.SECRETS_TOKEN }}
         run: |
           missing=""
           [ -n "$MOTHERDUCK_TOKEN" ] || missing="$missing MOTHERDUCK_TOKEN"
-          [ -n "$GARMIN_TOKENS" ] || missing="$missing GARMIN_TOKENS"
-          [ -n "$SECRETS_TOKEN" ] || missing="$missing SECRETS_TOKEN"
           if [ -n "$missing" ]; then
             echo "::error::Missing repository secrets:$missing. See \"Scheduled refresh\" in the README."
             exit 1
@@ -70,13 +66,13 @@ jobs:
 
       - run: uv sync --locked
 
+      # The session saved in MotherDuck, else the GARMIN_TOKENS secret: the first one Garmin accepts.
       - name: Restore the Garmin session
         env:
           GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
         run: |
           umask 077
-          mkdir -p "$GARMIN_TOKEN_DIR"
-          printf '%s' "$GARMIN_TOKENS" > "$GARMIN_TOKEN_DIR/garmin_tokens.json"
+          uv run garmin-tokens pull
 
       # The frequent schedule only: one Garmin call. Prints new=true or new=false; the steps
       # below run when it found a new workout, and always on the daily or a manual run.
@@ -97,24 +93,17 @@ jobs:
           PARTITION: ${{ inputs.partition }}
         run: uv run pipeline ${PARTITION:+--partition "$PARTITION"}
 
-      # Also after a failed run: the session may have been refreshed before the failure.
-      - name: Save a refreshed Garmin session
+      # The workouts sent from the page's plan (ops.workout_exports), on every run: a run with
+      # nothing queued asks Garmin nothing.
+      - name: Send planned workouts to Garmin
+        if: ${{ !cancelled() }}
+        run: uv run garmin-workouts push
+
+      # Also after a failed run: Garmin may have rotated the session before the failure. Saved only
+      # when the refresh token changed; the next run starts from it.
+      - name: Save the Garmin session
         if: always()
-        env:
-          GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
-          GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
-        run: |
-          file="$GARMIN_TOKEN_DIR/garmin_tokens.json"
-          if [ ! -s "$file" ] || [ "$(cat "$file")" = "$GARMIN_TOKENS" ]; then
-            echo "Garmin session unchanged."
-            exit 0
-          fi
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Garmin refreshed the session but SECRETS_TOKEN is not set, so the next run may fail. See the README."
-            exit 1
-          fi
-          gh secret set GARMIN_TOKENS --repo "$GITHUB_REPOSITORY" < "$file"
-          echo "Saved the refreshed Garmin session to the GARMIN_TOKENS secret."
+        run: uv run garmin-tokens push
 
       - name: Remove the Garmin session from the runner
         if: always()

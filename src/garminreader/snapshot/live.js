@@ -35,7 +35,7 @@ function liveRows(result) {
 }
 
 function clearPage() {
-  for (const id of ['tiles', 'potential', 'wreview', 'mealstats', 'mealbudget', 'mealplan', 'review', 'race', 'coach', 'plan', 'ch-pred', 'cap-pred', 'ch-km', 'cap-km', 'ch-vo2', 'cap-vo2', 'ch-load', 'cap-load', 'ch-zones', 'cap-hrscale', 'zone-notes', 'cal', 'calkeys', 'health', 'built', 'histkpis', 'ch-vol', 'cap-vol', 'tbl-vol', 'ch-heat', 'heat-legend', 'cap-heat', 'ch-pace', 'cap-pace', 'ch-rhr', 'ch-hrv', 'ch-weight', 'ch-when', 'cap-when', 'ch-dist', 'cap-dist', 'ch-mix', 'records', 'histlog', 'evkey-training', 'evkey-history']) $(id).textContent = '';
+  for (const id of ['ready', 'todaysession', 'weekly', 'wreview', 'plan', 'race', 'potential', 'ch-km', 'cap-km', 'ch-pred', 'cap-pred', 'ch-hrv', 'ch-rhr', 'cap-recovery', 'ch-cadence', 'cap-cadence', 'ch-weight', 'cap-weight', 'ch-ratio', 'cap-ratio', 'ch-intensity', 'cap-intensity', 'ch-efficiency', 'cap-efficiency', 'ch-sleep', 'cap-sleep', 'rungrid', 'mealstats', 'mealbudget', 'mealplan', 'energykpis', 'ch-energy', 'cap-energy', 'built']) $(id).textContent = '';
 }
 
 async function startLive(cfg) {

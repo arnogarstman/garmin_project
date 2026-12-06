@@ -1,6 +1,6 @@
 // Events on the trend charts: races from the data, plus illness, injury, travel and other notes kept
 // in the artifact's database (settings/events, one list), so a dip in a chart has its reason beside
-// it. A one-day event is a dashed line, a span a band. The notes box sits in the History tab and
+// it. A one-day event is a dashed line, a span a band. The notes box sits in the Plan tab (Notes) and
 // renders on its own (like the race form), so a re-render never wipes a note being typed.
 const EVENTS_DOC = 'settings/events';
 const EVENTS_MAX = 200;
@@ -49,7 +49,7 @@ function eventKey(D, x0, x1) {
   const list = chartEvents(D, x0, x1);
   if (!list.length) return '';
   const kinds = [...new Map(list.map(e => [e.value, e.color])).entries()];
-  return `<div class="legend">${kinds.map(([name, c]) => `<span><b style="background:none;border-left:2px dashed var(--${c});height:12px;width:0;border-radius:0"></b>${name}</span>`).join('')}<span class="cap">Add illness, injury or travel under History → Events.</span></div>`;
+  return `<div class="legend">${kinds.map(([name, c]) => `<span><b style="background:none;border-left:2px dashed var(--${c});height:12px;width:0;border-radius:0"></b>${name}</span>`).join('')}<span class="cap">Add illness, injury or travel under Plan → Notes.</span></div>`;
 }
 
 function renderEventBox() {

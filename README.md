@@ -202,7 +202,7 @@ erDiagram
 | `fct_workout_reviews` | One row per activity Claude reviewed |
 | `fct_coach_workouts` | One row per workout in Garmin Coach's adaptive plan |
 | `rpt_current_status` | Always one row: the latest status, readiness, weight and predictions |
-| `rpt_heart_rate_zones` | One row per sport: zone floors, max and threshold heart rate (the dashboard's zone limits) |
+| `rpt_heart_rate_zones` | One row per sport: zone floors, max and threshold heart rate |
 | `rpt_garmin_freshness` | One row per freshness signal (view, ages relative to query time) |
 | `rpt_metric_coverage` | One row per day and metric, with whether it has data |
 | `rpt_metric_lag` | One row per metric: latest day, days behind, completeness (view) |
@@ -226,68 +226,48 @@ erDiagram
 
 ## The dashboard
 
-![The Today tab: status tiles, Claude's review of the latest workout, and the coach's read](docs/images/dashboard-today.png)
+One self-contained page in five tabs, built around five core metrics. It holds no data itself:
+opened on claude.ai, it queries the marts through the viewer's MotherDuck connector, refreshes every
+15 minutes while open, and keeps the goals you enter in the artifact's own database.
 
-*All pictures show a simulated athlete, not personal data.*
+**Today.** Can I train today: one verdict from last night's HRV, resting heart rate and this week's
+sleep, each against your own 28-day normal. Today's session from the plan, with any gym day, swim
+or row. Claude's weekly report on the last full week (written once a week via the page's `sample`
+capability), and Claude's review of the latest workout.
 
-One self-contained page in five tabs. It holds no data itself: opened on claude.ai, it queries the
-marts through the viewer's MotherDuck connector, refreshes every 15 minutes while open, and keeps
-the goals you enter in the artifact's own database.
+**Plan.** A week-by-week plan to race day with a reason for every session, built from the trend in
+Garmin's predictions and a training level (Steady, Balanced or Ambitious). Garmin Coach's workouts
+sit beside each day; gym days, swims and rows are picked per day, one easy row is planned every
+week, and an open knee injury reshapes the plan in stages. Below it the race goal with its race-day
+projection, Claude's read on your potential, and notes on illness, injury and travel. The page keeps
+each day's planned session (`settings/planlog`) so the weekly report can compare plan with done.
 
-**Today.** Training status, readiness, VO2 max, resting heart rate, race prediction and weight;
-Claude's review of the latest workout (what the session was, whether it fit your recent load and
-recovery, how it compares with similar runs, and what to do next); and a coach's read on recovery,
-plan adherence, intensity balance, aerobic efficiency, load progression, long runs, endurance,
-sleep, consistency, training paces and next week. Every card says what it rests on (nights, runs or
-weeks of data) and how confident that makes it; a low-confidence card is drawn quieter.
+Under the plan, **Send to my Garmin** puts the shown week's runs on your watch as structured
+workouts (warm-up, repeats with jogs, cool-down, with pace targets). The page queues them in
+MotherDuck (`ops.workout_exports`, through the connector's `query_rw`); the next scheduled refresh
+uploads them to Garmin Connect and schedules them on their day, and the watch picks them up on its
+next sync. Sending a day again replaces its workout; swims, rows and gym days stay off the watch.
 
-Plan adherence compares the plan with what you ran over the last four weeks: sessions done, key
-sessions hit (80% of a long run, time in zones 4 and 5 for intervals, zones 3 to 5 for threshold),
-planned against run distance, Garmin Coach's workouts done, and the weekday the misses cluster on.
-The page rebuilds its plan from the data on every view, so it keeps the planned session of each of
-the next seven days in the artifact's database, fixed once the day has passed or has a run.
+**Progress.** The five core metrics, one chart each with its target as a dashed line and one
+sentence on what it means: weekly running volume, the race prediction with its projection to race
+day, recovery (HRV and resting heart rate), cadence (aim: 5% above your own, within 170 to 180 steps
+a minute, the form figure that matters most for the knee) and weight against your goal.
 
-**Training.** A race goal with a race-day projection from the trend in Garmin's predictions and a
-training level (Steady, Balanced or Ambitious: how fast volume grows and how much quality work the
-plan holds); Claude's read on your potential, which suggests a target time and level from your
-fitness and training data and applies them with one click (the plan's own "Recalculate with
-Claude's potential" button asks Claude again when the read is missing or out of date, then rebuilds
-the plan from its target and level); charts for predictions, volume, VO2 max and training load;
-time per heart rate zone with each zone's limits in bpm (Garmin's running zones when you have them),
-and what your last 4 weeks of runs say about your easy and threshold days on those limits; a
-week-by-week plan to race day with a reason for every session; and a review of last week, including
-planned sessions done. When you follow a Garmin Coach plan, the week
-shows two columns per day: Claude's plan, and Garmin Coach's (workout, duration, pace,
-training effect, done or missed). Gym days are added by hand in Claude's plan: pick a chest,
-back or leg day on any day from today on, or repeat a week's gym days every week. A leg day
-before a long run or hard session gets a warning.
-
-![The Training tab: race goal with projection, prediction and volume charts](docs/images/dashboard-training.png)
+**Insights.** The patterns behind the numbers, each with one sentence on what to do about it: the
+training load ratio (last 7 days against the last 28) against the 0.8 to 1.3 safe band, running
+minutes per week by heart rate zone against the 80% easy norm, aerobic efficiency (metres per
+heartbeat on your easier runs), how much a good night lifts the next morning's readiness, and the
+last 12 weeks of runs as a grid, one dot per run sized by distance.
 
 **Nutrition.** A weight goal and a day-by-day meal plan. The page sets each day's energy and macro
 targets from Garmin's measured burn, the weight trend, today's workout, the planned runs and your
-gym days (4 kcal per kg for an hour on a chest or back day and 5 on a leg day, 2 g protein per kg
-and extra carbohydrate), within fixed limits (at most 0.75% of body weight a week, never under 1,500 kcal or 25% below the
-day's burn). Claude then writes meals for those targets, with macros per meal and totals per day
-and week.
+gym days, swims and rows, within fixed limits (at most 0.75% of body weight a week, never under
+1,500 kcal or 25% below the day's burn). Claude then writes meals for those targets. The energy
+balance sets Garmin's burn against the intake your weight trend implies.
 
 ![The Nutrition tab: weight goal, trend and the energy budget per day](docs/images/dashboard-nutrition.png)
 
-**History.** One period filter (the last 3, 6 or 12 calendar months, this one included) over everything: summary tiles against the
-period before, running volume per month or week, a heatmap of daily training load, pace per run
-with its trend, resting heart rate, HRV and weight, when you train, run distances, time per
-activity, records, and a filterable activity log. Events you note (illness, injury, travel) and
-races from the data are marked on the trend charts in both Training and History, so a dip comes
-with its reason.
-
-![The History tab: period filter, summary, volume and training load heatmap](docs/images/dashboard-history.png)
-
-The tab ends with a calendar of runs and weigh-ins: bubbles sized by distance, and each weigh-in
-with its change, green when it moves toward the weight goal.
-
-![The calendar: runs as bubbles, weigh-ins with their change toward the goal](docs/images/dashboard-calendar.png)
-
-**About.** How the pipeline works, and how far behind each metric is.
+*The picture shows a simulated athlete, not personal data.*
 
 ## Run it
 
@@ -322,7 +302,7 @@ uv run snapshot          # the dashboard page with the data embedded: data/snaps
 uv run snapshot --live --out data/snapshot.html
 ```
 
-Publish that file as a claude.ai artifact with the capabilities `mcp` (MotherDuck, tool `query`),
+Publish that file as a claude.ai artifact with the capabilities `mcp` (MotherDuck, tools `query` and `query_rw`, the latter to queue runs for the watch),
 `db` (rule: `settings` read by viewers, written by editors), `user` and `sample`. The page keeps
 its state under `settings/`: the race goal (`race`), Claude's read on your potential (`potential`),
 the weight goal (`weight`), the last meal plan (`mealplan`), the planned session per day
@@ -353,17 +333,24 @@ Repository secrets (Settings > Secrets and variables > Actions):
 
 | Secret | What it is |
 |---|---|
-| `GARMIN_TOKENS` | The Garmin session: `uv run garmin-tokens login`, then `uv run garmin-tokens export \| gh secret set GARMIN_TOKENS` (or paste the export). |
 | `MOTHERDUCK_TOKEN` | A MotherDuck access token. |
-| `SECRETS_TOKEN` | A [fine-grained personal access token](https://github.com/settings/personal-access-tokens) for this repository only, with *Secrets: Read and write*, so the workflow can save a session Garmin refreshed. |
+| `GARMIN_TOKENS` | Optional: a Garmin session (`uv run garmin-tokens export`), for when the database has none. |
 | `ANTHROPIC_API_KEY` | Optional: switches on the workout reviews. |
+
+The Garmin session lives in MotherDuck, in `ops.garmin_session` (never a password, and the page
+never reads it). Garmin rotates the refresh token about once a day; every run starts from the saved
+session (`uv run garmin-tokens pull`) and saves the rotated one back (`uv run garmin-tokens push`),
+so the session stays valid as long as the refresh runs. A `GARMIN_TOKENS` secret that was replaced
+since the last run wins over the saved session, without asking Garmin which one works.
 
 Do not add `GARMIN_EMAIL` or `GARMIN_PASSWORD` as secrets: without them no workflow can even try a
 password login. Optional repository variables: `DATABASE` (default `md:garmin`) and
 `REFRESH_RUNNER` (default `ubuntu-latest`).
 
-When a run fails with "No working Garmin session", renew it with the two `garmin-tokens` commands.
-Expect that about once a year, or after a password change.
+When a run fails with "No working Garmin session" (after a password change, or when no run reached
+Garmin for weeks), renew it on your own machine with `uv run garmin-tokens login`: with a
+`MOTHERDUCK_TOKEN` in `.env` it saves the new session straight to the database, and the next run
+uses it. Without one, paste `uv run garmin-tokens export` into the `GARMIN_TOKENS` secret.
 
 ### If Garmin pushes back
 

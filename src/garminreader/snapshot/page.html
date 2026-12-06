@@ -1,4 +1,4 @@
-<title>Garminreader</title>
+<title>Running Coach</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: narrow column; status strip, then a 2-col chart grid, then pipeline and data health. */
@@ -47,8 +47,15 @@ header{display:grid;gap:12px}
 .tile .v{font-variant-numeric:normal}
 #records .tiles,#histkpis .tiles{background:none;border:0;gap:12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 #records .tile,#histkpis .tile{border:1px solid var(--grid)}
+#formtiles .tiles{background:none;border:0;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#formtiles .tile{border:1px solid var(--grid)}
+#formtiles .aim{color:var(--ink);margin-top:2px}
+#formtiles .aim b{font-weight:600}
+.weekcard p b{color:var(--ink);font-weight:600}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 28px}
 .grid3 .chart{min-width:0}
+.sleepfind{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.card.link{border-top-color:var(--c5)}
 .heatlegend{display:flex;align-items:center;gap:3px;font-size:.78rem;color:var(--ink2)}
 .heatlegend i{width:12px;height:12px;border-radius:2px;display:block}
 .heatlegend span:first-child{margin-right:4px}.heatlegend span:last-child{margin-left:4px}
@@ -149,6 +156,11 @@ section>*{min-width:0}
 .prow>div>.gym:first-child{margin-top:0;padding-left:0;border-left:0}
 .gymsel{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font:500 .7rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink2)}
 .gymsel select{font:.82rem var(--body);text-transform:none;letter-spacing:0;color:var(--ink);background:var(--bg);border:1px solid var(--grid);border-radius:4px;padding:3px 6px}
+.prow.swim{border-left-color:var(--c1)}
+.prow .swimpart{border-left-color:var(--c1)}
+.prow>div>.swimpart:first-child{border-left:0}
+.knee{border:1px solid var(--grid);border-left:3px solid var(--c6);padding:10px 14px;margin:8px 0}
+.knee p{margin:0}.knee p+p{margin-top:6px}
 .prow.past{opacity:.7}
 .pd{display:grid;align-content:start;gap:2px;font-size:.8rem;color:var(--ink2)}
 .pd b{font:600 .95rem var(--display);color:var(--ink)}
@@ -259,6 +271,13 @@ code{font:.82rem var(--mono);color:var(--ink);background:var(--panel);padding:1p
 .health i{width:7px;height:7px;border-radius:50%;background:var(--good);display:block}
 footer{font-size:.8rem;color:var(--muted)}
 .cal{display:grid;gap:28px;--k:12.2px}
+.rgrid{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr)) auto;gap:4px 6px;align-items:center;max-width:640px}
+.rgrid .dow{font:500 .66rem var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:center}
+.rwk,.rkm{font:.75rem var(--mono);color:var(--ink2);white-space:nowrap}.rkm{text-align:right;min-width:2.2em}
+.rcell{height:34px;display:grid;place-items:center;border-radius:6px;background:var(--panel);outline:none}
+.rcell.now{box-shadow:inset 0 0 0 1.5px var(--ink2)}.rcell.future{background:none;border:1px dashed var(--grid)}
+.rcell i{display:block;border-radius:50%;background:var(--c1)}
+.rcell:focus-visible{outline:2px solid var(--c1)}
 .calkeys{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;font-size:.8rem;color:var(--ink2)}
 .calkeys span{display:inline-flex;align-items:center;gap:6px}
 .bub{display:block;width:calc(var(--k) * var(--r));max-width:100%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c1) 85%,transparent);flex:none}
@@ -290,82 +309,126 @@ footer{font-size:.8rem;color:var(--muted)}
 .livestate{font-size:.88rem;border-left:3px solid var(--c1);padding:4px 10px}
 .livestate.err{border-color:var(--warn);color:var(--ink)}
 .livebtn{font:500 .85rem var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--grid);border-radius:4px;padding:6px 12px;width:max-content;cursor:pointer}
+.today2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.grid2.pair{gap:8px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.card .km{font:500 .8rem var(--mono);color:var(--ink2);margin-left:6px}
 </style>
 <div class="wrap">
 <header>
-  <span class="eyebrow">Personal data pipeline · Garmin Connect → DuckDB → dbt</span>
-  <h1>Garminreader</h1>
-  <p id="intro">Ingests Garmin Connect data as raw JSON, models it with dbt on DuckDB, and serves a training dashboard.</p>
+  <h1>Running Coach</h1>
   <span class="badge"><i></i>Live Garmin data · <span id="builtlbl">built</span> <span id="built"></span></span>
   <p class="livestate" id="livestate" role="status" hidden></p><button class="livebtn" id="livebtn" type="button" hidden>Run the query</button>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today">Today</button><button type="button" role="tab" id="tab-training" aria-controls="panel-training" data-tab="training">Training</button><button type="button" role="tab" id="tab-nutrition" aria-controls="panel-nutrition" data-tab="nutrition">Nutrition</button><button type="button" role="tab" id="tab-history" aria-controls="panel-history" data-tab="history">History</button><button type="button" role="tab" id="tab-about" aria-controls="panel-about" data-tab="about">About</button></nav>
+<nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today">Today</button><button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" data-tab="plan">Plan</button><button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" data-tab="progress">Progress</button><button type="button" role="tab" id="tab-insights" aria-controls="panel-insights" data-tab="insights">Insights</button><button type="button" role="tab" id="tab-nutrition" aria-controls="panel-nutrition" data-tab="nutrition">Nutrition</button></nav>
 
 <div class="panel" role="tabpanel" id="panel-today" aria-labelledby="tab-today">
 <section>
-  <div class="sechead"><h2>Today</h2><span class="eyebrow">marts.rpt_current_status</span></div>
-  <div class="tiles" id="tiles"></div>
+  <p class="livestate err" id="stale" hidden></p>
+  <div class="today2">
+    <div id="ready"></div>
+    <div id="todaysession"></div>
+  </div>
 </section>
 
 <section>
-  <div class="sechead"><h2>Latest workout</h2><span class="eyebrow">marts.fct_workout_reviews · reviewed by Claude</span></div>
+  <div class="sechead"><h2>Your week</h2><span class="eyebrow">Weekly report by Claude</span></div>
+  <div class="wreview" id="weekly"></div>
+</section>
+
+<section>
+  <div class="sechead"><h2>Latest workout</h2><span class="eyebrow">Reviewed by Claude</span></div>
   <div class="wreview" id="wreview"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Coach's read</h2><span class="eyebrow">Recovery · training · planning</span></div>
-  <div class="coach" id="coach"></div>
 </section>
 </div>
 
-<div class="panel" role="tabpanel" id="panel-training" aria-labelledby="tab-training">
-<section>
-  <div class="sechead"><h2>Toward the goal</h2><span class="eyebrow" id="goaleb"></span></div>
-  <div class="racebox"><div id="race"></div><div id="goalform" class="goalform"></div></div>
-  <div class="potential" id="potential"></div>
-  <div class="grid2">
-    <div class="chart">
-      <h3 id="pred-title">Half marathon prediction</h3>
-      <div class="legend"><span><b style="background:var(--c1)"></b>Garmin prediction (weekly)</span><span id="lg-proj" hidden><b style="background:none;border-top:2px dashed var(--c1);height:0;width:18px;border-radius:0"></b>Projection to race day</span><span id="lg-target"><b style="background:var(--c6)"></b>Target</span><span><b style="background:var(--c3);height:8px;width:8px;border-radius:50%"></b>Race result</span></div>
-      <div id="ch-pred"></div>
-      <div class="cap" id="cap-pred"></div>
-    </div>
-    <div class="chart">
-      <h3>Weekly running volume</h3>
-      <div class="legend"><span><b style="background:var(--c1);height:8px"></b>Running km per week</span><span><b style="background:var(--ink2)"></b>4-week average</span></div>
-      <div id="ch-km"></div>
-      <div class="cap" id="cap-km"></div>
-    </div>
-    <div class="chart">
-      <h3>VO2 max</h3>
-      <div id="ch-vo2"></div>
-      <div class="cap" id="cap-vo2"></div>
-    </div>
-    <div class="chart">
-      <h3>Training load</h3>
-      <div class="legend"><span><b style="background:var(--c5)"></b>Acute (7-day)</span><span><b style="background:var(--c2)"></b>Chronic (28-day)</span></div>
-      <div id="ch-load"></div>
-      <div class="cap" id="cap-load"></div>
-    </div>
-  </div>
-  <div id="evkey-training"></div>
-  <div class="chart">
-    <h3>Heart rate zones</h3>
-    <div id="ch-zones"></div>
-    <div class="cap" id="cap-hrscale"></div>
-    <div id="zone-notes"></div>
-  </div>
-</section>
-
+<div class="panel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
 <section>
   <div class="sechead"><h2>Training plan</h2><span class="eyebrow">Week by week to race day · tap a week</span></div>
   <div class="plan" id="plan"></div>
 </section>
 
 <section>
-  <div class="sechead"><h2>Week in review</h2><span class="eyebrow">Last full week, Monday to Sunday</span></div>
-  <div class="review" id="review"></div>
+  <div class="sechead"><h2>Race goal</h2><span class="eyebrow" id="goaleb"></span></div>
+  <div class="racebox"><div id="race"></div><div id="goalform" class="goalform"></div></div>
+  <div class="potential" id="potential"></div>
+</section>
+
+<section>
+  <details class="calbox"><summary>Notes: illness, injury, travel</summary>
+    <div class="events" id="events"></div>
+  </details>
+</section>
+</div>
+
+<div class="panel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress">
+<section>
+  <div class="sechead"><h2>Progress</h2><span class="eyebrow">Five core metrics · dashed line is the target</span></div>
+  <div class="grid2">
+    <div class="chart">
+      <h3>1 · Weekly running volume</h3>
+      <div class="legend"><span><b style="background:var(--c1);height:8px"></b>Running km per week</span><span><b style="background:var(--ink2)"></b>4-week average</span></div>
+      <div id="ch-km"></div>
+      <div class="cap" id="cap-km"></div>
+    </div>
+    <div class="chart">
+      <h3 id="pred-title">2 · Half marathon prediction</h3>
+      <div class="legend"><span><b style="background:var(--c1)"></b>Garmin prediction (weekly)</span><span id="lg-proj" hidden><b style="background:none;border-top:2px dashed var(--c1);height:0;width:18px;border-radius:0"></b>Projection to race day</span><span id="lg-target"><b style="background:var(--c6)"></b>Target</span><span><b style="background:var(--c3);height:8px;width:8px;border-radius:50%"></b>Race result</span></div>
+      <div id="ch-pred"></div>
+      <div class="cap" id="cap-pred"></div>
+    </div>
+    <div class="chart">
+      <h3>3 · Recovery</h3>
+      <div class="grid2 pair"><div><span class="eyebrow">HRV</span><div id="ch-hrv"></div></div><div><span class="eyebrow">Resting heart rate</span><div id="ch-rhr"></div></div></div>
+      <div class="cap" id="cap-recovery"></div>
+    </div>
+    <div class="chart">
+      <h3>4 · Cadence</h3>
+      <div id="ch-cadence"></div>
+      <div class="cap" id="cap-cadence"></div>
+    </div>
+    <div class="chart">
+      <h3>5 · Weight</h3>
+      <div id="ch-weight"></div>
+      <div class="cap" id="cap-weight"></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="panel" role="tabpanel" id="panel-insights" aria-labelledby="tab-insights">
+<section>
+  <div class="sechead"><h2>Insights</h2><span class="eyebrow">What your data says about how you train</span></div>
+  <div class="grid2">
+    <div class="chart">
+      <h3>Training load ratio</h3>
+      <div class="legend"><span><b style="background:var(--c5)"></b>Last 7 days against the last 28</span><span><b style="background:color-mix(in srgb,var(--good) 30%,transparent)"></b>Safe band 0.8 to 1.3</span><span><b style="background:color-mix(in srgb,var(--crit) 30%,transparent)"></b>Injury risk above 1.5</span></div>
+      <div id="ch-ratio"></div>
+      <div class="cap" id="cap-ratio"></div>
+    </div>
+    <div class="chart">
+      <h3>Intensity per week</h3>
+      <div class="legend"><span><b style="background:var(--c2)"></b>Easy (zone 1-2)</span><span><b style="background:var(--c3)"></b>Moderate (zone 3)</span><span><b style="background:var(--c6)"></b>Hard (zone 4-5)</span></div>
+      <div id="ch-intensity"></div>
+      <div class="cap" id="cap-intensity"></div>
+    </div>
+    <div class="chart">
+      <h3>Aerobic efficiency</h3>
+      <div id="ch-efficiency"></div>
+      <div class="cap" id="cap-efficiency"></div>
+    </div>
+    <div class="chart">
+      <h3>Sleep and readiness</h3>
+      <span class="eyebrow">Average readiness the next morning</span>
+      <div id="ch-sleep"></div>
+      <div class="cap" id="cap-sleep"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>Last 12 weeks</h2><span class="eyebrow">Each dot is a run · size is distance</span></div>
+  <div id="rungrid"></div>
 </section>
 </div>
 
@@ -377,98 +440,17 @@ footer{font-size:.8rem;color:var(--muted)}
   <div id="mealbudget"></div>
   <div class="mealplan" id="mealplan"></div>
 </section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-<div class="histfilter" id="histfilter"></div>
 
 <section>
-  <div class="sechead"><h2>Summary</h2><span class="eyebrow">marts.fct_activities</span></div>
-  <div id="histkpis"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Events</h2><span class="eyebrow">Illness · injury · travel, marked on the charts</span></div>
-  <div class="events" id="events"></div>
-</section>
-<section>
-  <div class="sechead"><h2>Volume</h2><span class="eyebrow">Running distance · training load</span></div>
+  <div class="sechead"><h2>Energy balance</h2><span class="eyebrow">marts.fct_energy_balance</span></div>
+  <div id="energykpis"></div>
   <div class="chart">
-    <h3 id="vol-title">Running per month</h3>
-    <div id="ch-vol"></div>
-    <div class="cap" id="cap-vol"></div>
-    <details class="tview"><summary>Show as a table</summary><div class="tbl" id="tbl-vol"></div></details>
+    <h3>Garmin's burn against the intake your weight implies</h3>
+    <div class="legend" id="leg-energy"></div>
+    <div id="ch-energy"></div>
+    <div class="cap" id="cap-energy"></div>
   </div>
-  <div class="chart">
-    <h3>Training load per day</h3>
-    <div id="ch-heat"></div>
-    <div class="heatlegend" id="heat-legend"></div>
-    <div class="cap" id="cap-heat"></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Fitness</h2><span class="eyebrow">Pace · recovery · body</span></div>
-  <div class="chart">
-    <h3>Pace per run</h3>
-    <div class="legend"><span><b style="background:var(--c1);height:8px;width:8px;border-radius:50%;opacity:.6"></b>A run (bigger is longer)</span><span><b style="background:var(--ink)"></b>Typical pace, 4-week median</span></div>
-    <div id="ch-pace"></div>
-    <div class="cap" id="cap-pace"></div>
-  </div>
-  <div class="grid3">
-    <div class="chart"><h3>Resting heart rate</h3><div id="ch-rhr"></div></div>
-    <div class="chart"><h3>HRV</h3><div id="ch-hrv"></div></div>
-    <div class="chart"><h3>Weight</h3><div id="ch-weight"></div></div>
-  </div>
-  <p class="cap">Weekly averages; lower resting heart rate and higher HRV usually mean better recovery and fitness.</p>
-  <div id="evkey-history"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Habits</h2><span class="eyebrow">When · how far · what</span></div>
-  <div class="grid3 habits">
-    <div class="chart"><h3>When you train</h3><div id="ch-when"></div><div class="cap" id="cap-when"></div></div>
-    <div class="chart"><h3>Run distances</h3><div id="ch-dist"></div><div class="cap" id="cap-dist"></div></div>
-    <div class="chart"><h3>Time per activity</h3><div id="ch-mix"></div></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Records</h2><span class="eyebrow">In the selected period</span></div>
-  <div id="records"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Activity log</h2><span class="eyebrow">Every activity in the period</span></div>
-  <div id="histlog"></div>
-  <details class="calbox" open><summary>Calendar: runs and weight, day by day</summary>
-    <div class="calkeys cal" id="calkeys"></div>
-  <div class="cal" id="cal"></div>
-</details>
-</section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about">
-<section>
-  <div class="sechead"><h2>How it works</h2><span class="eyebrow">src/garminreader · transform/</span></div>
-  <div class="flow">
-    <div class="step"><span class="eyebrow">Sources</span><h3>Pluggable ingest</h3><p>Each source implements one interface and is registered in <code>sources/__init__.py</code>. Garmin today; TrainMore and Strava slot in without touching it.</p></div>
-    <div class="step"><span class="eyebrow">Raw</span><h3>Untouched JSON</h3><p>API payloads land as-is with load metadata in <code>raw.payloads</code>, only when new or changed, with a run log in <code>raw.loads</code>. A local DuckDB file or MotherDuck.</p></div>
-    <div class="step"><span class="eyebrow">Transform</span><h3>dbt on DuckDB</h3><p>Staging tables keep the newest load per record; marts expose <code>fct_*</code> and <code>rpt_*</code>. No transformation happens in ingest code.</p></div>
-    <div class="step"><span class="eyebrow">Orchestrate</span><h3>Dagster</h3><p>Raw assets partitioned by day, dbt via dagster-dbt, and freshness checks. One run a day keeps it current.</p></div>
-    <div class="step"><span class="eyebrow">Serve</span><h3>This page</h3><p>Reads marts only, live through the MotherDuck connector or embedded at build time. Claude's plan, the meal plan and the workout reviews sit on top.</p></div>
-  </div>
-  <div class="cmds">
-    <div>uv run ingest garmin --since 2026-01-01 <span># or resume from last load</span></div>
-    <div>uv run transform <span># dbt build</span></div>
-    <div>uv run pipeline <span># ingest, build, checks</span></div>
-    <div>uv run snapshot [--live] <span># this page</span></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Data health</h2><span class="eyebrow">marts.rpt_metric_lag</span></div>
-  <div class="health" id="health"></div>
+  <div id="energyform" class="goalform"></div>
 </section>
 </div>
 

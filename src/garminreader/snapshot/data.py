@@ -46,18 +46,6 @@ QUERIES: dict[str, str] = {
         where race_date > current_date - interval {days} day
         order by race_date
     """,
-    "types": """
-        select activity_type, count(*) as n, round(sum(distance_km)) as km, round(sum(duration_min) / 60, 1) as h
-        from marts.fct_activities
-        where activity_date > current_date - interval {days} day
-        group by 1 order by 2 desc
-    """,
-    "zones": """
-        select round(sum(hr_zone_1_min)) as z1, round(sum(hr_zone_2_min)) as z2, round(sum(hr_zone_3_min)) as z3,
-               round(sum(hr_zone_4_min)) as z4, round(sum(hr_zone_5_min)) as z5
-        from marts.fct_activities
-        where activity_date > current_date - interval {days} day
-    """,
     "history": """
         select activity_date, hour(started_at_local) as hr, activity_name as name, activity_type as type,
                round(distance_km, 1) as km, round(duration_min) as min, round(pace_min_per_km, 2) as pace,
@@ -103,20 +91,30 @@ QUERIES: dict[str, str] = {
         where calendar_date > current_date - interval 56 day
         order by calendar_date, workout_name
     """,
-    # Garmin's zone floors in bpm, the running ones when Garmin keeps them apart from the default.
-    "hrzones": """
-        select zone_1_floor_bpm as z1, zone_2_floor_bpm as z2, zone_3_floor_bpm as z3, zone_4_floor_bpm as z4,
-               zone_5_floor_bpm as z5, max_hr_bpm as max, lactate_threshold_hr_bpm as lthr, training_method
-        from marts.rpt_heart_rate_zones
-        order by lower(sport) = 'running' desc, sport = 'DEFAULT' desc, sport
-        limit 1
+    "balance": """
+        select calendar_date as d, round(burn_kcal) as burn, round(weight_kg, 2) as weight, weigh_ins,
+               round(weight_kg_per_week, 3) as kg_wk, round(balance_kcal) as bal, round(implied_intake_kcal) as intake
+        from marts.fct_energy_balance
+        where calendar_date > current_date - interval {days} day
+          and (dayofweek(calendar_date) = 0
+               or calendar_date = (select max(calendar_date) from marts.fct_energy_balance))
+        order by 1
     """,
-    "lag": "select * from marts.rpt_metric_lag order by metric",
+    "form": """
+        select activity_date, activity_name, round(distance_km, 1) as km, round(pace_min_per_km, 2) as pace,
+               round(avg_hr) as avg_hr, round(cadence_spm, 1) as cadence, round(stride_length_m, 2) as stride,
+               round(ground_contact_ms) as gct, round(ground_contact_balance_left_pct, 1) as balance,
+               round(vertical_oscillation_cm, 1) as vo, round(vertical_ratio_pct, 1) as vr, round(power_w) as power,
+               is_chest_strap as chest
+        from marts.fct_running_form
+        where activity_date > current_date - interval {days} day
+        order by started_at_local
+    """,
     "status": "select * from marts.rpt_current_status",
 }
 
 # Single-row queries: the payload holds the row itself, or null.
-SINGLE_ROW = frozenset({"status", "zones", "hrzones"})
+SINGLE_ROW = frozenset({"status"})
 
 
 def _jsonable(value: Any) -> Any:

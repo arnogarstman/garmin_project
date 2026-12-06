@@ -34,7 +34,10 @@ def begin_login(email: str, password: str) -> tuple[Garmin, str]:
     """Start a login with credentials. Returns (client, status) where status
     is "ok" (fully logged in) or "mfa" (needs a verification code)."""
     api = Garmin(email=email, password=password, return_on_mfa=True)
-    mfa_status, _ = api.login(tokenstore=str(TOKEN_DIR))
+    # A fresh login: given a tokenstore (or GARMINTOKENS), garminconnect resumes the saved session
+    # first and fails on one Garmin has refused instead of falling back to the credentials.
+    os.environ.pop("GARMINTOKENS", None)
+    mfa_status, _ = api.login()
     if mfa_status == "needs_mfa":
         return api, "mfa"
     # With return_on_mfa=True, garminconnect returns early on a non-MFA login
@@ -57,8 +60,9 @@ def complete_mfa(api: Garmin, code: str) -> None:
 PASSWORD_LOGIN_DISABLED = (
     "No working Garmin session (the saved tokens are missing, expired or were refused), and password "
     "login is disabled (GARMIN_PASSWORD_LOGIN=false). "
-    "Renew the session on your own machine with `uv run garmin-tokens login`, then update the "
-    "GARMIN_TOKENS secret with `uv run garmin-tokens export | gh secret set GARMIN_TOKENS`."
+    "Renew the session on your own machine with `uv run garmin-tokens login` (with MOTHERDUCK_TOKEN "
+    "set it saves the session to the database the scheduled refresh reads; else paste "
+    "`uv run garmin-tokens export` into the GARMIN_TOKENS secret)."
 )
 
 
