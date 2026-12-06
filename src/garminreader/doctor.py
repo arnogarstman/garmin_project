@@ -1,8 +1,10 @@
 """Check every external connection: `uv run doctor`.
 
 Each check talks to the real service with the settings from .env and reports
-ok, skipped (not configured and optional, or not applicable to the profile)
-or failed. Exits non-zero when any check failed.
+ok, skipped (not configured and optional, or not applicable to the profile),
+warn (an optional service is configured but refused) or failed. Exits non-zero
+when a required check failed: an optional service (Anthropic, for the workout
+reviews) must never stop the Garmin data from refreshing.
 """
 
 import logging
@@ -19,6 +21,7 @@ logger = logging.getLogger("doctor")
 class Status(StrEnum):
     OK = "ok"
     SKIPPED = "skipped"
+    WARN = "warn"
     FAILED = "failed"
 
 
@@ -81,6 +84,9 @@ def check_anthropic() -> str:
     return f"key valid, {model.id} available"
 
 
+# Checks whose failure is only a warning: the refresh runs without them.
+OPTIONAL = frozenset({"anthropic"})
+
 CHECKS: dict[str, Callable[[], str]] = {
     "garmin": check_garmin,
     "database": check_database,
@@ -97,7 +103,8 @@ def run(checks: dict[str, Callable[[], str]]) -> list[Result]:
         except Skip as skip:
             results.append(Result(name, Status.SKIPPED, str(skip)))
         except Exception as exc:
-            results.append(Result(name, Status.FAILED, f"{type(exc).__name__}: {exc}"))
+            status = Status.WARN if name in OPTIONAL else Status.FAILED
+            results.append(Result(name, status, f"{type(exc).__name__}: {exc}"))
     return results
 
 
@@ -105,7 +112,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     results = run(CHECKS)
     for result in results:
-        log = logger.error if result.status is Status.FAILED else logger.info
+        log = {Status.FAILED: logger.error, Status.WARN: logger.warning}.get(result.status, logger.info)
         log("%-10s %-8s %s", result.name, result.status, result.detail)
     sys.exit(1 if any(r.status is Status.FAILED for r in results) else 0)
 
