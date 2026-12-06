@@ -65,6 +65,8 @@ def garmin_raw(context: dg.AssetExecutionContext) -> Iterator[dg.MaterializeResu
     metadata (load id, records fetched and stored) shows on the asset in the Dagster UI.
     """
     day = date.fromisoformat(context.partition_key)
+    # RawStore.load writes raw.payloads and raw.loads in one transaction (storage.py), hence
+    # the two assets of this multi-asset.
     result = RawStore().load("garmin", GarminSource().extract(since=day - timedelta(days=1), until=day))
     yield from _results({"load_id": result.load_id, "fetched": result.fetched, "stored": result.inserted})
 

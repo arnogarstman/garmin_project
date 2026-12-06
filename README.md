@@ -28,23 +28,23 @@ flowchart LR
 |---|---|
 | **Ingest** | One pluggable `Source` per system, registered in [`sources/__init__.py`](src/garminreader/ingest/sources/__init__.py). The Garmin source makes one record per API call and keeps the payload untouched. The coach source reads the marts, asks Claude to review each workout without a review, and stores the answer the same way. A source only fetches; it never transforms. |
 | **Bronze** | Append-only `raw.payloads` (payload and params as JSON, plus load metadata) and a `raw.loads` run log. A record is stored only when it is new or changed, and a load commits with its run-log row in one transaction. Every model can be rebuilt from this table. |
-| **Silver, gold** | dbt. Staging keeps the newest version of each record. Marts: daily health, daily energy, activities, Garmin Coach workouts, body composition, race results with personal bests, race predictions, workout reviews, current status, heart rate zones, and data freshness reports. Every model has data tests, plus a dbt unit test for race detection. |
+| **Silver, gold** | dbt. Staging keeps the newest version of each record. Marts: a date dimension, daily health, daily energy, activities, Garmin Coach workouts, body composition, race results with personal bests, race predictions, workout reviews, current status, heart rate zones, and data freshness reports. Every model has data tests, plus a dbt unit test for race detection. |
 | **Orchestration** | Dagster: raw ingest as daily partitions (backfill or rerun any day), each dbt model as an asset with its tests as checks, the review step between the two halves of dbt (Dagster splits the dbt run around it), and freshness checks. |
 | **Serving** | The dashboard page ([`snapshot/`](src/garminreader/snapshot/)), which reads marts only. |
 
 ## Data model
 
-Three layers in one database. Raw holds API payloads as they came; staging (`stg_*`, one model per
-endpoint) unpacks the JSON and keeps the newest version of each record; marts are what the
-dashboard and the coach source read.
+Three layers in one database, named after their schemas. Raw (bronze) holds API payloads as they
+came; staging (silver: `stg_*`, one model per endpoint) unpacks the JSON and keeps the newest
+version of each record; marts (gold) are what the dashboard and the coach source read.
 
 ```mermaid
 flowchart LR
-    subgraph raw[raw]
+    subgraph raw[raw · bronze]
         P[(payloads)]
         L[(loads)]
     end
-    subgraph staging[staging]
+    subgraph staging[staging · silver]
         BP[base_garmin__payloads]
         SD[daily_summary · sleep · hrv<br/>training_readiness · training_status]
         SA[activities]
@@ -56,7 +56,8 @@ flowchart LR
         SV[coach__workout_reviews]
         SL[ingest__loads]
     end
-    subgraph marts[marts]
+    subgraph marts[marts · gold]
+        DD[dim_date]
         DH[fct_daily_health]
         DE[fct_daily_energy]
         DB[fct_daily_body]
@@ -79,22 +80,39 @@ flowchart LR
     SV --> WR
     FA --> WR & DE
     DH & DB --> DE
+    SD & SA & SW & SR & SC --> DD
     SD & SA & SZ & SY & SL & DH & DB & RP --> RPT
 ```
 
-The marts share two keys: a day (`calendar_date`, `activity_date` on activities) and an activity
-(`activity_id`). Foreign keys are not declared; uniqueness and not-null are dbt tests.
+The marts form a star around `dim_date`: every fact carries a day (`calendar_date`; `activity_date`
+on activities, `race_date` on race results) that points at it, and facts are combined through
+that day rather than through each other (`fct_daily_energy` rolls activities up per day this
+way). Activities share `activity_id` with their reviews and race results. Foreign
+keys are not declared in the database; uniqueness, not-null and every reference to `dim_date` are
+dbt tests.
 
 ```mermaid
 erDiagram
-    fct_daily_health ||--|| fct_daily_energy : "calendar_date"
-    fct_daily_health ||--o| fct_daily_body : "calendar_date"
-    fct_daily_health ||--o| fct_race_predictions : "calendar_date"
-    fct_daily_health ||--o{ fct_activities : "calendar_date = activity_date"
-    fct_daily_health ||--o{ fct_coach_workouts : "calendar_date"
+    dim_date ||--o| fct_daily_health : "calendar_date"
+    dim_date ||--o| fct_daily_energy : "calendar_date"
+    dim_date ||--o| fct_daily_body : "calendar_date"
+    dim_date ||--o| fct_race_predictions : "calendar_date"
+    dim_date ||--o{ fct_activities : "activity_date"
+    dim_date ||--o{ fct_coach_workouts : "calendar_date"
+    dim_date ||--o{ fct_race_results : "race_date"
     fct_activities ||--o| fct_workout_reviews : "activity_id"
     fct_activities ||--o| fct_race_results : "activity_id"
 
+    dim_date {
+        date calendar_date PK
+        int year
+        int month
+        date month_start
+        int iso_week
+        date week_start "Monday"
+        int day_of_week "1 = Monday"
+        boolean is_weekend
+    }
     fct_daily_health {
         date calendar_date PK
         int resting_hr
@@ -174,6 +192,7 @@ erDiagram
 
 | Mart | Grain |
 |---|---|
+| `dim_date` | One row per day, from the first day with Garmin data to a year ahead: ISO week, weekday, month |
 | `fct_daily_health` | One row per ingested day: sleep, HRV, stress, body battery, readiness, training status and load |
 | `fct_daily_energy` | One row per ingested day: calories burned, the day's workouts, weight |
 | `fct_daily_body` | One row per day with a weigh-in, averaged over that day's weigh-ins |
