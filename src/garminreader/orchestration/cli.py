@@ -16,11 +16,20 @@ import dagster as dg
 
 
 def main() -> None:
+    """Run the daily_refresh job for one partition and exit 0 on success, 1 on failure.
+
+    `execute_in_process` runs every step in this Python process, one after the other, in the
+    order Dagster derives from the asset graph. The ephemeral instance keeps the run's state in
+    memory only, so nothing is left behind. `raise_on_error=False` lets the run finish and
+    report; the exit code then reflects both failed steps and failed ERROR-severity checks.
+    """
     parser = argparse.ArgumentParser(prog="pipeline", description=__doc__.splitlines()[0])
     parser.add_argument("--partition", default=None, help="day to ingest (default today in Amsterdam)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+    # Imported here, not at the top: importing the assets parses the dbt project when its manifest
+    # is stale, which `pipeline --help` should not wait for.
     from garminreader.orchestration import assets
     from garminreader.orchestration.definitions import JOB_NAME, defs
 
