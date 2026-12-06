@@ -296,6 +296,14 @@ uv run snapshot          # the dashboard page with the data embedded: data/snaps
 | `uv run workout-check` | Prints `new=true` when Garmin's newest activity is not stored yet. |
 | `uv run garmin-tokens login\|export` | Creates the Garmin session on your machine, and prints it for the `GARMIN_TOKENS` secret. |
 
+### The walkthrough notebook
+
+[`notebooks/walkthrough.ipynb`](notebooks/walkthrough.ipynb) gives an overview of the project for
+a demo: how it is made up (ingest, the three warehouse layers, dbt, Dagster, GitHub Actions, the
+dashboard) and a preview of the data at each layer. It only reads from the configured database.
+Run `uv sync --group notebook` and pick the project's `.venv` as the kernel. Commit it without
+outputs: run, it shows real training data (a test enforces this).
+
 ### Publishing the dashboard
 
 ```sh
@@ -386,6 +394,7 @@ src/garminreader/
   config.py        every setting, from .env
   db.py            connections to MotherDuck or a local file
 transform/         dbt project: staging/ and marts/
+notebooks/         the walkthrough notebook, for a demo
 docs/images/       the README pictures
 .github/workflows/ CI and the refresh
 ```
