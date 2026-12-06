@@ -302,147 +302,90 @@ footer{font-size:.8rem;color:var(--muted)}
 .livestate{font-size:.88rem;border-left:3px solid var(--c1);padding:4px 10px}
 .livestate.err{border-color:var(--warn);color:var(--ink)}
 .livebtn{font:500 .85rem var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--grid);border-radius:4px;padding:6px 12px;width:max-content;cursor:pointer}
+.today2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.grid2.pair{gap:8px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.card .km{font:500 .8rem var(--mono);color:var(--ink2);margin-left:6px}
 </style>
 <div class="wrap">
 <header>
-  <span class="eyebrow">Personal data pipeline · Garmin Connect → DuckDB → dbt</span>
   <h1>Garminreader</h1>
-  <p id="intro">Ingests Garmin Connect data as raw JSON, models it with dbt on DuckDB, and serves a training dashboard.</p>
   <span class="badge"><i></i>Live Garmin data · <span id="builtlbl">built</span> <span id="built"></span></span>
   <p class="livestate" id="livestate" role="status" hidden></p><button class="livebtn" id="livebtn" type="button" hidden>Run the query</button>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today">Today</button><button type="button" role="tab" id="tab-training" aria-controls="panel-training" data-tab="training">Training</button><button type="button" role="tab" id="tab-form" aria-controls="panel-form" data-tab="form">Form</button><button type="button" role="tab" id="tab-fitness" aria-controls="panel-fitness" data-tab="fitness">Fitness</button><button type="button" role="tab" id="tab-nutrition" aria-controls="panel-nutrition" data-tab="nutrition">Nutrition</button><button type="button" role="tab" id="tab-sleep" aria-controls="panel-sleep" data-tab="sleep">Sleep</button><button type="button" role="tab" id="tab-history" aria-controls="panel-history" data-tab="history">History</button><button type="button" role="tab" id="tab-about" aria-controls="panel-about" data-tab="about">About</button></nav>
+<nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today">Today</button><button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" data-tab="plan">Plan</button><button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" data-tab="progress">Progress</button><button type="button" role="tab" id="tab-nutrition" aria-controls="panel-nutrition" data-tab="nutrition">Nutrition</button></nav>
 
 <div class="panel" role="tabpanel" id="panel-today" aria-labelledby="tab-today">
 <section>
-  <div class="sechead"><h2>Today</h2><span class="eyebrow">marts.rpt_current_status</span></div>
   <p class="livestate err" id="stale" hidden></p>
-  <div class="tiles" id="tiles"></div>
+  <div class="today2">
+    <div id="ready"></div>
+    <div id="todaysession"></div>
+  </div>
 </section>
 
 <section>
-  <div class="sechead"><h2>Your week</h2><span class="eyebrow">Weekly report by Claude · last full week</span></div>
+  <div class="sechead"><h2>Your week</h2><span class="eyebrow">Weekly report by Claude</span></div>
   <div class="wreview" id="weekly"></div>
 </section>
 
 <section>
-  <div class="sechead"><h2>Latest workout</h2><span class="eyebrow">marts.fct_workout_reviews · reviewed by Claude</span></div>
+  <div class="sechead"><h2>Latest workout</h2><span class="eyebrow">Reviewed by Claude</span></div>
   <div class="wreview" id="wreview"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Coach's read</h2><span class="eyebrow">Recovery · training · planning</span></div>
-  <div class="coach" id="coach"></div>
 </section>
 </div>
 
-<div class="panel" role="tabpanel" id="panel-training" aria-labelledby="tab-training">
+<div class="panel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
 <section>
   <div class="sechead"><h2>Training plan</h2><span class="eyebrow">Week by week to race day · tap a week</span></div>
   <div class="plan" id="plan"></div>
 </section>
 
 <section>
-  <div class="sechead"><h2>Toward the goal</h2><span class="eyebrow" id="goaleb"></span></div>
+  <div class="sechead"><h2>Race goal</h2><span class="eyebrow" id="goaleb"></span></div>
   <div class="racebox"><div id="race"></div><div id="goalform" class="goalform"></div></div>
   <div class="potential" id="potential"></div>
+</section>
+
+<section>
+  <details class="calbox"><summary>Notes: illness, injury, travel</summary>
+    <div class="events" id="events"></div>
+  </details>
+</section>
+</div>
+
+<div class="panel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress">
+<section>
+  <div class="sechead"><h2>Progress</h2><span class="eyebrow">Five core metrics · dashed line is the target</span></div>
   <div class="grid2">
     <div class="chart">
-      <h3 id="pred-title">Half marathon prediction</h3>
-      <div class="legend"><span><b style="background:var(--c1)"></b>Garmin prediction (weekly)</span><span id="lg-proj" hidden><b style="background:none;border-top:2px dashed var(--c1);height:0;width:18px;border-radius:0"></b>Projection to race day</span><span id="lg-target"><b style="background:var(--c6)"></b>Target</span><span><b style="background:var(--c3);height:8px;width:8px;border-radius:50%"></b>Race result</span></div>
-      <div id="ch-pred"></div>
-      <div class="cap" id="cap-pred"></div>
-    </div>
-    <div class="chart">
-      <h3>Weekly running volume</h3>
+      <h3>1 · Weekly running volume</h3>
       <div class="legend"><span><b style="background:var(--c1);height:8px"></b>Running km per week</span><span><b style="background:var(--ink2)"></b>4-week average</span></div>
       <div id="ch-km"></div>
       <div class="cap" id="cap-km"></div>
     </div>
     <div class="chart">
-      <h3>VO2 max</h3>
-      <div id="ch-vo2"></div>
-      <div class="cap" id="cap-vo2"></div>
+      <h3 id="pred-title">2 · Half marathon prediction</h3>
+      <div class="legend"><span><b style="background:var(--c1)"></b>Garmin prediction (weekly)</span><span id="lg-proj" hidden><b style="background:none;border-top:2px dashed var(--c1);height:0;width:18px;border-radius:0"></b>Projection to race day</span><span id="lg-target"><b style="background:var(--c6)"></b>Target</span><span><b style="background:var(--c3);height:8px;width:8px;border-radius:50%"></b>Race result</span></div>
+      <div id="ch-pred"></div>
+      <div class="cap" id="cap-pred"></div>
     </div>
     <div class="chart">
-      <h3>Training load</h3>
-      <div class="legend"><span><b style="background:var(--c5)"></b>Acute (7-day)</span><span><b style="background:var(--c2)"></b>Chronic (28-day)</span></div>
-      <div id="ch-load"></div>
-      <div class="cap" id="cap-load"></div>
+      <h3>3 · Recovery</h3>
+      <div class="grid2 pair"><div><span class="eyebrow">HRV</span><div id="ch-hrv"></div></div><div><span class="eyebrow">Resting heart rate</span><div id="ch-rhr"></div></div></div>
+      <div class="cap" id="cap-recovery"></div>
+    </div>
+    <div class="chart">
+      <h3>4 · Cadence</h3>
+      <div id="ch-cadence"></div>
+      <div class="cap" id="cap-cadence"></div>
+    </div>
+    <div class="chart">
+      <h3>5 · Weight</h3>
+      <div id="ch-weight"></div>
+      <div class="cap" id="cap-weight"></div>
     </div>
   </div>
-  <div id="evkey-training"></div>
-  <div class="chart">
-    <h3>Heart rate zones</h3>
-    <div id="ch-zones"></div>
-    <div class="cap" id="cap-hrscale"></div>
-    <div id="zone-notes"></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Week in review</h2><span class="eyebrow">Last full week, Monday to Sunday</span></div>
-  <div class="review" id="review"></div>
-</section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-fitness" aria-labelledby="tab-fitness">
-<section>
-  <div class="sechead"><h2>Aerobic fitness</h2><span class="eyebrow">marts.fct_aerobic_fitness</span></div>
-  <div id="fitkpis"></div>
-  <div class="grid2">
-    <div class="chart"><h3>Heart rate at your reference pace</h3><div id="ch-hrref"></div></div>
-    <div class="chart"><h3>Metres per heartbeat</h3><div id="ch-ef"></div></div>
-  </div>
-  <p class="cap">Each week reads the steady runs of the 6 weeks up to it. Lower heart rate for the same pace, and more metres per beat, mean a fitter aerobic engine; heat, fatigue and hills push both the wrong way for a while.</p>
-  <div class="chart">
-    <h3>Same pace, less heart rate?</h3>
-    <div class="legend" id="leg-hrpace"></div>
-    <div id="ch-hrpace"></div>
-    <div class="cap" id="cap-hrpace"></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>What moves your half marathon prediction</h2><span class="eyebrow">marts.fct_training_blocks</span></div>
-  <div id="fitfind"></div>
-  <div class="grid2">
-    <div class="chart"><h3>Each driver against the gain</h3><div id="ch-drivers"></div></div>
-    <div class="chart"><h3 id="h-driver">Strongest driver</h3><div id="ch-driver"></div></div>
-  </div>
-  <details class="tview"><summary>Show every training block</summary><div class="tbl" id="tbl-blocks"></div></details>
-  <p class="cap">A block is 4 weeks of training; its gain is how much faster Garmin's half marathon prediction got from the day before it to 2 weeks after it. Each driver is correlated with that gain with the starting prediction held fixed, because a slower start leaves more to gain. Blocks overlap by 3 weeks, so only a quarter of them count as independent: verdicts stay cautious until there are 5 or more. Predictions are Garmin's model, mostly fed by VO2 max, so this shows what moves Garmin's estimate, which a race result confirms best.</p>
-</section>
-
-<section>
-  <div class="sechead"><h2>When you run</h2><span class="eyebrow">marts.fct_run_efficiency</span></div>
-  <div class="sleepfind" id="timefind"></div>
-  <div class="grid2">
-    <div class="chart"><h3>Efficiency by time of day</h3><div id="ch-tod"></div>
-      <details class="tview"><summary>Show the runs per time of day</summary><div class="tbl" id="tbl-tod"></div></details></div>
-    <div class="chart"><h3>Sleep after a run, by how close to bedtime it ended</h3><div id="ch-bedgap"></div></div>
-  </div>
-  <div class="chart"><h3>Overnight HRV after a run</h3><div id="ch-bedgrp"></div></div>
-  <p class="cap">Efficiency is speed per heartbeat against your own runs of the 6 weeks before, so it compares runs of different months fairly; the whiskers are 95% intervals of each group's average, and pale bars rest on fewer than five runs. Sleep uses each day's last run and the night after it, against nights after a day without a run. Heat favours mornings in summer, and hard sessions cluster at some times of day, so read a difference together with the load in the table.</p>
-</section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-form" aria-labelledby="tab-form">
-<section>
-  <div class="sechead"><h2>Running form</h2><span class="eyebrow">marts.fct_running_form · running dynamics</span></div>
-  <div id="formsrc"></div>
-  <div id="formtiles"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Coach's read on your form</h2><span class="eyebrow" id="formbase">Last 4 weeks of runs</span></div>
-  <div class="coach" id="formnotes"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Trends</h2><span class="eyebrow">Per run · hover for values</span></div>
-  <div class="grid3" id="formcharts"></div>
 </section>
 </div>
 
@@ -465,153 +408,6 @@ footer{font-size:.8rem;color:var(--muted)}
     <div class="cap" id="cap-energy"></div>
   </div>
   <div id="energyform" class="goalform"></div>
-</section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-sleep" aria-labelledby="tab-sleep">
-<div class="histfilter" id="sleepfilter"></div>
-
-<section>
-  <div class="sechead"><h2>Sleep</h2><span class="eyebrow">marts.fct_sleep_effects</span></div>
-  <div id="sleepkpis"></div>
-  <div class="chart">
-    <h3>Sleep per night</h3>
-    <div id="ch-sleep"></div>
-    <div class="cap" id="cap-sleep"></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>What sleep does for you</h2><span class="eyebrow">Best-slept third of nights against the worst</span></div>
-  <div class="sleepfind" id="sleepfind"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Running</h2><span class="eyebrow">Speed per heartbeat against your last 6 weeks</span></div>
-  <div class="grid2">
-    <div class="chart"><h3>Run efficiency after each night</h3><div id="ch-sleeprun"></div></div>
-    <div class="chart"><h3>Run efficiency by sleep the night before</h3><div id="ch-sleeprunb"></div>
-      <details class="tview"><summary>Show the runs per group</summary><div class="tbl" id="tbl-sleeprun"></div></details></div>
-  </div>
-  <p class="cap" id="cap-sleeprun"></p>
-</section>
-
-<section>
-  <div class="sechead"><h2>Recovery</h2><span class="eyebrow">The morning after</span></div>
-  <div class="grid3">
-    <div class="chart"><h3>HRV</h3><div id="ch-sleephrv"></div></div>
-    <div class="chart"><h3>Resting heart rate</h3><div id="ch-sleeprhr"></div></div>
-    <div class="chart"><h3>Readiness</h3><div id="ch-sleepready"></div></div>
-  </div>
-  <p class="cap">How sleep reaches running: recovery readings Garmin takes during the night, by third of nights.</p>
-</section>
-
-<section>
-  <div class="sechead"><h2>Weight</h2><span class="eyebrow">Day to day · week to week</span></div>
-  <div class="grid2">
-    <div class="chart"><h3>Weigh-in change from the morning before</h3><div id="ch-sleepdw"></div>
-      <p class="cap">Only mornings with a weigh-in the day before. Day-to-day changes are mostly water, food and glycogen.</p></div>
-    <div class="chart"><h3>Weekly sleep against weight change</h3><div id="ch-sleepwk"></div>
-      <p class="cap">Each dot is a week: its average sleep against its average weight minus the week before.</p></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>How to read this</h2><span class="eyebrow">Method and limits</span></div>
-  <p>Nights are split into thirds by the chosen measure, so each group holds about as many nights. A finding compares the best-slept third with the worst: the difference, its 95% interval and the correlation over all nights. It is called a link when the interval stays clear of zero and the correlation is unlikely to be chance (p under 0.05). Readiness counts last night's sleep among its inputs, and the sleep score weighs overnight stress, so part of their link with recovery is built in; hours asleep are the cleaner measure there. These are associations in your own data, not proof of cause: hard training, travel, illness or stress can shorten sleep and slow runs at once, and a few months of data move the numbers as nights are added.</p>
-</section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history">
-<div class="histfilter" id="histfilter"></div>
-
-<section>
-  <div class="sechead"><h2>Summary</h2><span class="eyebrow">marts.fct_activities</span></div>
-  <div id="histkpis"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Events</h2><span class="eyebrow">Illness · injury · travel, marked on the charts</span></div>
-  <div class="events" id="events"></div>
-</section>
-<section>
-  <div class="sechead"><h2>Volume</h2><span class="eyebrow">Running distance · training load</span></div>
-  <div class="chart">
-    <h3 id="vol-title">Running per month</h3>
-    <div id="ch-vol"></div>
-    <div class="cap" id="cap-vol"></div>
-    <details class="tview"><summary>Show as a table</summary><div class="tbl" id="tbl-vol"></div></details>
-  </div>
-  <div class="chart">
-    <h3>Training load per day</h3>
-    <div id="ch-heat"></div>
-    <div class="heatlegend" id="heat-legend"></div>
-    <div class="cap" id="cap-heat"></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Fitness</h2><span class="eyebrow">Pace · recovery · body</span></div>
-  <div class="chart">
-    <h3>Pace per run</h3>
-    <div class="legend"><span><b style="background:var(--c1);height:8px;width:8px;border-radius:50%;opacity:.6"></b>A run (bigger is longer)</span><span><b style="background:var(--ink)"></b>Typical pace, 4-week median</span></div>
-    <div id="ch-pace"></div>
-    <div class="cap" id="cap-pace"></div>
-  </div>
-  <div class="grid3">
-    <div class="chart"><h3>Resting heart rate</h3><div id="ch-rhr"></div></div>
-    <div class="chart"><h3>HRV</h3><div id="ch-hrv"></div></div>
-    <div class="chart"><h3>Weight</h3><div id="ch-weight"></div></div>
-  </div>
-  <p class="cap">Weekly averages; lower resting heart rate and higher HRV usually mean better recovery and fitness.</p>
-  <div id="evkey-history"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Habits</h2><span class="eyebrow">When · how far · what</span></div>
-  <div class="grid3 habits">
-    <div class="chart"><h3>When you train</h3><div id="ch-when"></div><div class="cap" id="cap-when"></div></div>
-    <div class="chart"><h3>Run distances</h3><div id="ch-dist"></div><div class="cap" id="cap-dist"></div></div>
-    <div class="chart"><h3>Time per activity</h3><div id="ch-mix"></div></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Records</h2><span class="eyebrow">In the selected period</span></div>
-  <div id="records"></div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Activity log</h2><span class="eyebrow">Every activity in the period</span></div>
-  <div id="histlog"></div>
-  <details class="calbox" open><summary>Calendar: runs and weight, day by day</summary>
-    <div class="calkeys cal" id="calkeys"></div>
-  <div class="cal" id="cal"></div>
-</details>
-</section>
-</div>
-
-<div class="panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about">
-<section>
-  <div class="sechead"><h2>How it works</h2><span class="eyebrow">src/garminreader · transform/</span></div>
-  <div class="flow">
-    <div class="step"><span class="eyebrow">Sources</span><h3>Pluggable ingest</h3><p>Each source implements one interface and is registered in <code>sources/__init__.py</code>. Garmin today; TrainMore and Strava slot in without touching it.</p></div>
-    <div class="step"><span class="eyebrow">Raw</span><h3>Untouched JSON</h3><p>API payloads land as-is with load metadata in <code>raw.payloads</code>, only when new or changed, with a run log in <code>raw.loads</code>. A local DuckDB file or MotherDuck.</p></div>
-    <div class="step"><span class="eyebrow">Transform</span><h3>dbt on DuckDB</h3><p>Staging tables keep the newest load per record; marts expose <code>fct_*</code> and <code>rpt_*</code>. No transformation happens in ingest code.</p></div>
-    <div class="step"><span class="eyebrow">Orchestrate</span><h3>Dagster</h3><p>Raw assets partitioned by day, dbt via dagster-dbt, and freshness checks. One run a day keeps it current.</p></div>
-    <div class="step"><span class="eyebrow">Serve</span><h3>This page</h3><p>Reads marts only, live through the MotherDuck connector or embedded at build time. Claude's plan, the meal plan and the workout reviews sit on top.</p></div>
-  </div>
-  <div class="cmds">
-    <div>uv run ingest garmin --since 2026-01-01 <span># or resume from last load</span></div>
-    <div>uv run transform <span># dbt build</span></div>
-    <div>uv run pipeline <span># ingest, build, checks</span></div>
-    <div>uv run snapshot [--live] <span># this page</span></div>
-  </div>
-</section>
-
-<section>
-  <div class="sechead"><h2>Data health</h2><span class="eyebrow">marts.rpt_metric_lag</span></div>
-  <div class="health" id="health"></div>
 </section>
 </div>
 

@@ -46,18 +46,6 @@ QUERIES: dict[str, str] = {
         where race_date > current_date - interval {days} day
         order by race_date
     """,
-    "types": """
-        select activity_type, count(*) as n, round(sum(distance_km)) as km, round(sum(duration_min) / 60, 1) as h
-        from marts.fct_activities
-        where activity_date > current_date - interval {days} day
-        group by 1 order by 2 desc
-    """,
-    "zones": """
-        select round(sum(hr_zone_1_min)) as z1, round(sum(hr_zone_2_min)) as z2, round(sum(hr_zone_3_min)) as z3,
-               round(sum(hr_zone_4_min)) as z4, round(sum(hr_zone_5_min)) as z5
-        from marts.fct_activities
-        where activity_date > current_date - interval {days} day
-    """,
     "history": """
         select activity_date, hour(started_at_local) as hr, activity_name as name, activity_type as type,
                round(distance_km, 1) as km, round(duration_min) as min, round(pace_min_per_km, 2) as pace,
@@ -103,32 +91,6 @@ QUERIES: dict[str, str] = {
         where calendar_date > current_date - interval 56 day
         order by calendar_date, workout_name
     """,
-    "sleep": """
-        select calendar_date as d, round(sleep_hours, 2) as h, sleep_score as score, round(sleep_hours_7d, 2) as h7,
-               round(deep_share, 3) as deep, round(rem_share, 3) as rem, round(bedtime_hour, 2) as bed,
-               hrv, resting_hr as rhr, readiness_score as ready, runs, round(run_km, 1) as km,
-               round(run_pace_min_per_km, 2) as pace, round(run_avg_hr) as hr, round(run_efficiency_vs_base, 4) as ef,
-               round(weight_kg, 2) as weight, round(weight_change_kg, 2) as dw
-        from marts.fct_sleep_effects
-        where calendar_date > current_date - interval {days} day
-        order by 1
-    """,
-    "blocks": """
-        select week_start as wk, round(run_km_per_week, 1) as km, round(runs_per_week, 2) as rpw,
-               round(longest_run_km, 1) as lr, round(load_per_week) as load, round(easy_share, 3) as easy,
-               round(tempo_share, 3) as tempo, round(hard_share, 3) as hard, hm_before_s as hm0,
-               hm_after_s as hm1, round(hm_change, 4) as dhm, round(vo2max_change, 1) as dvo2
-        from marts.fct_training_blocks
-        where week_start > current_date - interval {days} day
-        order by 1
-    """,
-    "aerobic": """
-        select week_start as wk, runs, round(efficiency, 4) as ef, ref_pace_min_per_km as ref,
-               round(hr_at_ref_pace, 1) as hr_ref
-        from marts.fct_aerobic_fitness
-        where week_start > current_date - interval {days} day
-        order by 1
-    """,
     "balance": """
         select calendar_date as d, round(burn_kcal) as burn, round(weight_kg, 2) as weight, weigh_ins,
                round(weight_kg_per_week, 3) as kg_wk, round(balance_kcal) as bal, round(implied_intake_kcal) as intake
@@ -137,15 +99,6 @@ QUERIES: dict[str, str] = {
           and (dayofweek(calendar_date) = 0
                or calendar_date = (select max(calendar_date) from marts.fct_energy_balance))
         order by 1
-    """,
-    "timing": """
-        select activity_date, round(start_hour, 2) as start_h, time_of_day as tod, round(distance_km, 1) as km,
-               round(pace_min_per_km, 2) as pace, round(avg_hr) as avg_hr, round(training_load) as load,
-               round(efficiency_vs_base, 4) as ev, round(next_sleep_hours, 2) as next_h,
-               next_sleep_score as next_score, next_hrv, round(hours_to_bedtime, 2) as to_bed
-        from marts.fct_run_efficiency
-        where activity_date > current_date - interval {days} day
-        order by started_at_local
     """,
     "form": """
         select activity_date, activity_name, round(distance_km, 1) as km, round(pace_min_per_km, 2) as pace,
@@ -157,19 +110,11 @@ QUERIES: dict[str, str] = {
         where activity_date > current_date - interval {days} day
         order by started_at_local
     """,
-    "hrzones": """
-        select zone_1_floor_bpm as z1, zone_2_floor_bpm as z2, zone_3_floor_bpm as z3, zone_4_floor_bpm as z4,
-               zone_5_floor_bpm as z5, max_hr_bpm as max, lactate_threshold_hr_bpm as lthr, training_method
-        from marts.rpt_heart_rate_zones
-        order by lower(sport) = 'running' desc, sport = 'DEFAULT' desc, sport
-        limit 1
-    """,
-    "lag": "select * from marts.rpt_metric_lag order by metric",
     "status": "select * from marts.rpt_current_status",
 }
 
 # Single-row queries: the payload holds the row itself, or null.
-SINGLE_ROW = frozenset({"hrzones", "status", "zones"})
+SINGLE_ROW = frozenset({"status"})
 
 
 def _jsonable(value: Any) -> Any:

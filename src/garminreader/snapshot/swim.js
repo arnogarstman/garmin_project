@@ -93,7 +93,7 @@ function kneeWhy(s, date) {
 function kneeLine(weekDates) {
   const knee = weekDates.map(kneeOn).find(Boolean);
   const canAdd = evs.ref && evs.canWrite;
-  if (!knee) return `<p class="cap"><b>Knee:</b> runner's knee or another knee niggle? ${canAdd ? '<button type="button" class="livebtn" id="knee-start">I have runner\'s knee</button> eases the plan around it,' : 'Add an injury event with "knee" in its note under History → Events and the plan eases around it,'} with swims and rowing for the hard work and a knee strength routine.</p>`;
+  if (!knee) return `<p class="cap"><b>Knee:</b> runner's knee or another knee niggle? ${canAdd ? '<button type="button" class="livebtn" id="knee-start">I have runner\'s knee</button> eases the plan around it,' : 'Add an injury event with "knee" in its note under Plan → Notes and the plan eases around it,'} with swims and rowing for the hard work and a knee strength routine.</p>`;
   const stage = KNEE_STAGES[kneeStage(knee.week)];
   const end = canAdd ? ` <button type="button" class="livebtn" id="knee-end">Knee recovered</button>` : '';
   return `<div class="knee"><p><b>Knee rehab, week ${knee.week + 1}</b> (since ${fmtDate(knee.from)}) · <b>${stage.label}:</b> ${stage.note}${end}</p>` +
