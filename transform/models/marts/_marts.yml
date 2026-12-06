@@ -1,11 +1,31 @@
 version: 2
 
 models:
+  - name: dim_date
+    description: >
+      The date dimension the facts share: one row per day, from the first day in any Garmin data
+      to a year past today (or Garmin Coach's last scheduled workout, if later). Calendar
+      attributes (ISO week and weekday, month) live here instead of in each fact.
+    columns:
+      - name: calendar_date
+        data_tests: [unique, not_null]
+      - name: week_start
+        data_tests: [not_null]
+      - name: day_of_week
+        data_tests:
+          - not_null
+          - value_in_range:
+              arguments: {min_value: 1, max_value: 7}
+
   - name: fct_daily_health
     description: Recovery and wellness metrics per day. One row per ingested day.
     columns:
       - name: calendar_date
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
       - name: sleep_score
         data_tests:
           - value_in_range:
@@ -21,7 +41,10 @@ models:
       - name: activity_id
         data_tests: [unique, not_null]
       - name: activity_date
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
 
   - name: fct_daily_energy
     description: >
@@ -29,7 +52,11 @@ models:
       the day's workouts and the weigh-in average. One row per ingested day.
     columns:
       - name: calendar_date
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
       - name: workouts
         data_tests: [not_null]
 
@@ -41,7 +68,10 @@ models:
       - name: workout_uuid
         data_tests: [unique, not_null]
       - name: calendar_date
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
 
   - name: fct_workout_reviews
     description: >
@@ -66,18 +96,31 @@ models:
                 values: [Half marathon, Marathon]
       - name: finish_time_s
         data_tests: [not_null]
+      - name: race_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
 
   - name: fct_race_predictions
     description: Garmin's predicted 5K, 10K, half marathon and marathon times, in seconds. One row per day.
     columns:
       - name: calendar_date
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
 
   - name: fct_daily_body
     description: Weight and body composition, averaged over the day's weigh-ins. One row per day with a weigh-in.
     columns:
       - name: calendar_date
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: calendar_date}
       - name: body_fat_pct
         data_tests:
           - value_in_range:

@@ -21,13 +21,22 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+    # Imported here, not at the top: importing assets parses the dbt project if the manifest
+    # is stale, which should not happen for `--help` or before logging is configured.
     from garminreader.orchestration import assets
     from garminreader.orchestration.definitions import JOB_NAME, defs
 
     partition = args.partition or datetime.now(ZoneInfo(assets.TIMEZONE)).date().isoformat()
+    # Ephemeral instance: run history and event logs are kept in memory and dropped on exit,
+    # so nothing persists between cloud runs. State that matters (raw.loads, the marts) is
+    # in the database, which is why the checks read from there.
+    # raise_on_error=False: a failed step should not abort with a traceback; the result's
+    # `success` flag decides the exit code below.
     result = defs.resolve_job_def(JOB_NAME).execute_in_process(
         partition_key=partition, instance=dg.DagsterInstance.ephemeral(), raise_on_error=False
     )
+    # A failed asset check does not fail the run in Dagster (result.success stays True), so
+    # look them up and fail on ERROR ones ourselves. WARN checks are reported in the logs only.
     failed_checks = [
         evaluation.check_name
         for evaluation in result.get_asset_check_evaluations()

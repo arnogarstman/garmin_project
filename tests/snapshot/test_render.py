@@ -71,6 +71,11 @@ MARTS = {
         select m as metric, current_date as latest_date, 0 as days_behind, 100.0 as completeness_pct
         from (values ('sleep'), ('hrv')) t(m)""",
     "rpt_current_status": "select 'productive' as training_status, 45.0 as vo2max",
+    "rpt_heart_rate_zones": """
+        select s as sport, 'HR_MAX' as training_method, 97 as zone_1_floor_bpm, 116 as zone_2_floor_bpm,
+               136 as zone_3_floor_bpm, 155 as zone_4_floor_bpm, 174 as zone_5_floor_bpm, 193 as max_hr_bpm,
+               173 as lactate_threshold_hr_bpm
+        from (values ('DEFAULT'), ('running')) t(s)""",
     "fct_daily_energy": """
         select current_date - i::int as calendar_date, 2500.0 + i as total_kcal, (i % 2)::bigint as workouts,
                600.0 as workout_kcal, 8.0 as run_km, 80.0 - i / 10 as weight_kg
@@ -127,3 +132,22 @@ def test_energy_covers_six_weeks_oldest_first(tmp_path: Path) -> None:
     assert len(rows) == 42
     assert [r["d"] for r in rows] == sorted(r["d"] for r in rows)
     assert {"kcal", "workouts", "workout_kcal", "run_km", "weight"} <= set(rows[0])
+
+
+def test_heart_rate_zones_prefer_the_running_zones(tmp_path: Path) -> None:
+    """Garmin can keep running zones apart from its default ones; the page places runs on the running ones."""
+    con = duckdb.connect(str(tmp_path / "w.duckdb"))
+    con.execute("create schema marts")
+    con.execute(
+        """
+        create table marts.rpt_heart_rate_zones as
+        select sport, 'HR_MAX' as training_method, z1 as zone_1_floor_bpm, z1 + 20 as zone_2_floor_bpm,
+               z1 + 40 as zone_3_floor_bpm, z1 + 60 as zone_4_floor_bpm, z1 + 80 as zone_5_floor_bpm,
+               193 as max_hr_bpm, 173 as lactate_threshold_hr_bpm
+        from (values ('DEFAULT', 97), ('RUNNING', 100), ('CYCLING', 90)) t(sport, z1)
+        """
+    )
+    rows = data._rows(con, data.live_queries()["hrzones"])
+    assert len(rows) == 1
+    assert rows[0]["z1"] == 100
+    assert {"z1", "z2", "z3", "z4", "z5", "max", "lthr", "training_method"} <= set(rows[0])

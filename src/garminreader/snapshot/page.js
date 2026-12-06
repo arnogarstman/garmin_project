@@ -641,23 +641,7 @@ function renderPage(D) {
 
   $('evkey-training').innerHTML = eventKey(D, x0, x1);
 
-  // Heart rate zones
-  {
-    const z = D.zones || {}, keys = ['z1', 'z2', 'z3', 'z4', 'z5'], cols = ['muted', 'c1', 'c2', 'c3', 'c6'];
-    const tot = keys.reduce((s, k) => s + (z[k] || 0), 0);
-    if (!tot) empty('ch-zones', 'No heart rate zone data yet.');
-    else {
-      const W = 1000; let x = 0, s = `<svg viewBox="0 0 ${W} 58" role="img">`;
-      keys.forEach((k, i) => {
-        const w = (z[k] || 0) / tot * W, pct = Math.round((z[k] || 0) / tot * 100), h = Math.round((z[k] || 0) / 60);
-        s += `<rect x="${x}" y="0" width="${Math.max(w - 2, 0)}" height="26" fill="${css(cols[i])}" opacity="${i ? 0.9 : 0.5}"><title>Zone ${i + 1}: ${h} h</title></rect>`;
-        if (w > 60) s += `<text x="${x}" y="44">Z${i + 1} ${pct}%</text><text x="${x}" y="58">${h} h</text>`;
-        else if (w > 0) s += `<text x="${x + w}" y="44" text-anchor="end">Z${i + 1} ${pct}%</text>`;
-        x += w;
-      });
-      $('ch-zones').innerHTML = s + '</svg>';
-    }
-  }
+  renderZones(D);
 
   renderReviews(D.reviews);
   renderMeals(D);
