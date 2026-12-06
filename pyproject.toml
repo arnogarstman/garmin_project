@@ -35,6 +35,11 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.14",
 ]
+# The walkthrough notebook (notebooks/walkthrough.ipynb): `uv sync --group notebook`.
+notebook = [
+    "ipykernel>=7.4.0",
+    "pandas>=2.2",
+]
 
 [tool.uv]
 # cryptography ships no Intel macOS wheels from 49 on, and building it needs a Rust/OpenSSL toolchain.
