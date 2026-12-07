@@ -30,8 +30,24 @@ function liveRows(result) {
   if (!p || p.success === false || !Array.isArray(p.rows) || !Array.isArray(p.columns)) throw new Error(p?.error || 'no result table');
   if (p.truncated) throw new Error(`the result was cut off (${p.warning || 'over the connector size limit'})`);
   const types = p.columnTypes || [];
-  return p.rows.map(row => Object.fromEntries(p.columns.map((c, i) =>
-    [c, row[i] !== null && typeof row[i] === 'string' && NUMERIC.test(types[i] || '') ? Number(row[i]) : row[i]])));
+  const cell = (v, type) => v === null || v === undefined ? null
+    : /^DATE$/i.test(type) ? liveDate(v)
+      : /^TIMESTAMP/i.test(type) ? liveTimestamp(v)
+        : typeof v === 'string' && NUMERIC.test(type) ? Number(v) : v;
+  return p.rows.map(row => Object.fromEntries(p.columns.map((c, i) => [c, cell(row[i], types[i] || '')])));
+}
+
+// Dates come back as 'YYYY-MM-DD' text, but the connector may also send them as a Date, epoch
+// milliseconds or days since 1970; the page reads them as text throughout, so make them text here.
+function liveDate(v) {
+  if (typeof v === 'string') return v.slice(0, 10);
+  const d = v instanceof Date ? v : typeof v === 'number' ? new Date(Math.abs(v) < 1e6 ? v * DAY : v) : new Date(String(v));
+  return isNaN(d) ? null : d.toISOString().slice(0, 10);
+}
+function liveTimestamp(v) {
+  if (typeof v === 'string') return v;
+  const d = v instanceof Date ? v : new Date(typeof v === 'number' ? v : String(v));
+  return isNaN(d) ? null : d.toISOString();
 }
 
 function clearPage() {
@@ -58,12 +74,14 @@ async function startLive(cfg) {
       pending = 0;
       if (keys.some(k => !(k in parts))) return;
       const builtAt = new Date(Math.min(...keys.map(k => stamps[k]))).toISOString();
-      renderPage({ ...parts, built_at: builtAt, goal: cfg.goal });
+      try { renderPage({ ...parts, built_at: builtAt, goal: cfg.goal }); }
+      catch (e) { console.error(e); renderErrors.push(`page: ${e.message}`); }
       $('footer').textContent = footer;
       shown = true;
       btn.hidden = true;
       const bad = Object.keys(failed);
-      say(bad.length ? `Refresh failed for ${bad.join(', ')}; showing the last result.` : '', !!bad.length);
+      say(bad.length ? `Refresh failed for ${bad.join(', ')}; showing the last result.`
+        : renderErrors.length ? `Part of the page could not be drawn: ${renderErrors.join('; ')}` : '', !!(bad.length || renderErrors.length));
     });
   };
 

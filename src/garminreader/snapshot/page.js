@@ -81,9 +81,16 @@ function raceGoal(D) {
 // Render again with the last payload, e.g. when the race goal changes.
 let lastD = null;
 const rerender = () => { if (lastD) renderPage(lastD); };
+// Errors of the last render, one per section: a section that fails is left empty and the rest of
+// the page still draws; live.js shows them.
+const renderErrors = [];
+function part(name, fn) {
+  try { return fn(); } catch (e) { console.error(name, e); renderErrors.push(`${name}: ${e.message}`); return undefined; }
+}
 
 function renderPage(D) {
   lastD = D;
+  renderErrors.length = 0;
   const G = raceGoal(D), R = G && RACES[G.distance];
   $('built').textContent = new Date(D.built_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   $('footer').textContent = 'Personal Garmin data. Snapshot of the marts at build time; refreshed by the daily run.';
@@ -97,11 +104,11 @@ function renderPage(D) {
   $('stale').hidden = !(behind > 1);
   $('stale').textContent = behind > 1 ? `Your Garmin data runs to ${dayName(iso(new Date(dataEnd)))} ${fmtDate(iso(new Date(dataEnd)))}, ${behind} days ago: the daily refresh has not loaded anything since. Today's figures and the plan's done or missed wait for it.` : '';
 
-  const sig = signals(D, days, st, x1);
-  renderReadiness(sig);
+  const sig = part('signals', () => signals(D, days, st, x1)) || { runs: [], x1, weekStart: d => t(d), thisWeek: x1, covered: Infinity, wk: () => 0, recovery: null, flags: [] };
+  part('readiness', () => renderReadiness(sig));
   const ctx = { G, R, st, sig };
-  renderPlan(ctx);
-  renderTodaySession(ctx);
+  part('plan', () => renderPlan(ctx));
+  part('today', () => renderTodaySession(ctx));
 
   // Goal: the race set on the page (or the goal file). A half marathon target also
   // becomes a reference line on the prediction chart.
@@ -112,6 +119,7 @@ function renderPage(D) {
   $('lg-target').hidden = !targetS;
 
   let projection = null;
+  part('race', () => {
   // Race-day projection: today's Garmin prediction for the race distance, moved along its trend of
   // the last 8 weeks to race day. The trend is capped at 0.3% a week either way: predictions level
   // off, and a straight line over months would promise too much.
@@ -151,13 +159,14 @@ function renderPage(D) {
       }
     }
   }
+  });
 
-  renderProgress(D, { x0, x1, G, R, targetS, projection, sig });
-  renderInsights(D, { x1, sig });
-  renderReviews(D.reviews);
-  renderMeals(D);
-  renderEnergy(D);
-  renderWeekly(D);
+  part('progress', () => renderProgress(D, { x0, x1, G, R, targetS, projection, sig }));
+  part('insights', () => renderInsights(D, { x1, sig }));
+  part('reviews', () => renderReviews(D.reviews));
+  part('meals', () => renderMeals(D));
+  part('energy', () => renderEnergy(D));
+  part('weekly', () => renderWeekly(D));
 }
 
 // What the data says about training, for the plan's sessions and their reasons (plan.js, potential.js):
